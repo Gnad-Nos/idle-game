@@ -64,6 +64,13 @@ h2{font-size:15px;margin:12px 0 6px}dialog h2{margin-top:0}
 .hero small{font-weight:400;font-size:11px}
 .hero span:not(.stars){max-width:100%;overflow-wrap:anywhere;line-height:1.15}
 .h0{border-color:#6d7390}.h1{border-color:#4f9dff}.h2{border-color:#b56bff}.h3{border-color:#ffb340;box-shadow:0 0 8px #ffb34066}
+.tier{border-width:2px;border-style:solid;border-radius:12px;padding:8px 4px;margin-bottom:8px;background:var(--bg)}
+.tier h3{font-size:13px;margin:0 6px 6px;display:flex;justify-content:space-between}
+.tier>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.tier>div>div{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;font-size:11px;line-height:1.2;min-width:0}
+.tier img{width:100%;max-width:76px;height:auto}.tier b{overflow-wrap:anywhere}.tier div small{font-size:10px}
+.tier .stars{position:absolute;top:0;right:2px;font-weight:600}
+.miss img{filter:grayscale(1) brightness(.6);opacity:.55}.miss b{color:var(--soft);font-weight:400}
 .stars{color:var(--gold);font-size:11px}.hero .stars{position:absolute;top:2px;right:4px}
 .reveal{animation:reveal .35s both}@keyframes reveal{from{opacity:0;transform:scale(.6)}}
 @media(prefers-reduced-motion:reduce){.reveal{animation:none}}
@@ -113,7 +120,7 @@ p{margin:8px 0}
     <h2>Chủng tộc</h2><div id="races"></div></div>
   <div role="tabpanel" id="p-gacha" aria-labelledby="t-gacha" hidden><div class="row"><button id="pull1">Quay 1 · 100 💎</button><button id="pull10">Quay 10 · 900 💎</button></div>
     <p><small id="ratetext"></small><br><small id="pity"></small><br><small>Trùng nhân vật thì lên sao, mỗi sao +15% công và máu. Ngọc kiếm từ quái, trùm và lên cấp, không bán bằng tiền thật.</small></p>
-    <h2>Bộ sưu tập <small id="album"></small></h2><div id="heroes" class="herogrid"></div></div>
+    <h2>Bộ sưu tập <small id="album"></small></h2><div id="heroes"></div></div>
   <div role="tabpanel" id="p-bag" aria-labelledby="t-bag" hidden><div class="row head"><span id="bagcount"></span><button id="best">Mặc đồ tốt nhất</button></div>
     <div id="bag" class="cells"></div>
     <label class="toggle">Tự mặc khi rớt món mạnh hơn <input type="checkbox" id="autoGear"></label>
@@ -864,9 +871,15 @@ function render() {
   set('pity', T('Chắc chắn có Sử thi trở lên trong {0} lượt, Huyền thoại trong {1} lượt.', PITY_EPIC - S.pityEpic, PITY_LEGEND - S.pityLegend));
   $('t-gacha').classList.toggle('dot', S.gems >= (S.pulls < 5 ? PULL : PULL10));
   set('album', T('Đã có {0}/{1}', S.heroes.filter(Boolean).length, NAMES.length));
-  set('heroes', S.heroes.map((n, id) => `<div class="hero h${tierOf(id)}${n ? '' : ' off'}">${face(id)}${n ? stars(n) : ''}<span>${T(NAMES[id])}</span><small>${T(RACES[raceOf(id)].name)}</small></div>`).join(''));
+  // mỗi phẩm một khung, hiếm nhất ở trên; trong khung mỗi cột là một chủng tộc
+  set('heroes', [3, 2, 1, 0].map(t => {
+    const ids = RACES.map((_, r) => r * 4 + t);
+    return `<section class="tier h${t}"><h3 class="t${t}">${T(TIERS[t])} <small>${ids.filter(id => S.heroes[id]).length}/${ids.length}</small></h3><div>${ids.map(id =>
+      `<div class="${S.heroes[id] ? '' : 'miss'}">${face(id)}${S.heroes[id] ? stars(S.heroes[id]) : ''}<b>${T(NAMES[id])}</b><small>${T(RACES[raceOf(id)].name)}</small></div>`).join('')}</div></section>`;
+  }).join(''));
   set('bagcount', `${T('Túi đồ')} <b>${S.bag.length}/${BAG}</b>`);
-  set('bag', S.bag.map((it, i) => gearCell(it, `data-bag="${i}"`)).join('') || `<small>${T('Túi trống. Đánh quái sẽ rớt đồ.')}</small>`);
+  set('bag', S.bag.map((it, i) => ({it, i})).sort((a, b) => b.it.rar - a.it.rar || a.it.sl - b.it.sl || b.it.lv - a.it.lv)
+    .map(({it, i}) => gearCell(it, `data-bag="${i}"`)).join('') || `<small>${T('Túi trống. Đánh quái sẽ rớt đồ.')}</small>`);
   $('best').disabled = !S.bag.length;
   for (const k in UPS) {
     set('l-' + k, `${T('Bậc {0}', S.up[k])} · ${T(EFFECT[k])}`);
@@ -911,7 +924,7 @@ function openSlot(i) {
     <p class="left"><small><b>${T(r.skill)}</b> (${T('{0} giây', r.cd)}): ${T(r.text)}</small></p>` : `<p>${T('Ô đang trống. Chọn nhân vật bên dưới.')}</p>`)
     + `<div class="cells">${S.gear[i].map((it, sl) => gearCell(it, `data-gear="${sl}"`, sl)).join('')}</div>
     <p class="left"><small>${T('Trang bị gắn với ô: đổi nhân vật thì đồ ở lại.')}</small></p>
-    <div class="herogrid pick">${S.heroes.map((n, x) => ({n, x})).filter(o => o.n && o.x !== id).sort((a, b) => heroMult(b.x, b.n) - heroMult(a.x, a.n))
+    <div class="herogrid pick">${S.heroes.map((n, x) => ({n, x})).filter(o => o.n && o.x !== id).sort((a, b) => tierOf(b.x) - tierOf(a.x) || b.n - a.n)
       .map(({n, x}) => `<button class="hero h${tierOf(x)}" data-hero="${x}">${face(x)}${stars(n)}<span>${T(NAMES[x])}</span><small>${T(S.team.includes(x) ? 'đổi chỗ' : RACES[raceOf(x)].name)}</small></button>`).join('') || `<small>${T('Chưa có ai khác. Hãy quay thêm nhân vật.')}</small>`}</div>`;
   if (!$('slotbox').open) $('slotbox').showModal();
 }
@@ -950,7 +963,7 @@ function doPull(n) {
   const got = pull(S, n);
   if (!got) return;
   save(); render();
-  $('pullbody').innerHTML = got.map((h, i) => `<div class="hero reveal h${tierOf(h.id)}" style="animation-delay:${i * 0.08}s">${face(h.id)}${stars(h.star)}<span>${T(NAMES[h.id])}</span><small>${h.isNew ? T('MỚI!') : h.refund ? `+${h.refund} 💎` : T('lên sao')}</small></div>`).join('');
+  $('pullbody').innerHTML = got.sort((a, b) => tierOf(a.id) - tierOf(b.id)).map((h, i) => `<div class="hero reveal h${tierOf(h.id)}" style="animation-delay:${i * 0.08}s">${face(h.id)}${stars(h.star)}<span>${T(NAMES[h.id])}</span><small>${h.isNew ? T('MỚI!') : h.refund ? `+${h.refund} 💎` : T('lên sao')}</small></div>`).join('');
   $('again').textContent = n === 10 ? T('Quay 10 nữa · {0} 💎', PULL10) : T('Quay nữa · {0} 💎', PULL);
   $('again').disabled = S.gems < (n === 10 ? PULL10 : PULL);
   $('again').onclick = () => doPull(n);
