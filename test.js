@@ -29,6 +29,10 @@ function run(label, s, marks) {
   }
   return s;
 }
+for (let i = 0; i < 300; i++) { // 5 lượt đầu: đủ 5 người mới, có người Hiếm trở lên, cả đội đầy 5 ô
+  const f = G.newGame(), got = G.pull(f, 5, rng);
+  assert(got.every(h => h.isNew) && got.some(h => G.tierOf(h.id)) && f.team.slice(0, 5).every(id => id >= 0), '5 lượt đầu');
+}
 const s0 = G.newGame(); G.pull(s0, 5, rng);
 const one = run('lượt đầu', s0, [1, 5, 15, 60, 180, 480]);
 assert(one.best >= 100 && one.best < 400, 'nhịp 8 giờ đầu');
@@ -202,6 +206,18 @@ assert.strictEqual(G.rebirth(at({era: 2, best: 100})).era, 2);
   assert.strictEqual(SCENES.length, G.ZONES.length, 'mỗi vùng một cảnh');
   SCENES.forEach((_, z) => { n = 0; for (const t of [0, 7.3]) { drawScene(ctx, z, z, t); drawBits(ctx, z, t); } assert(n > 1000); });
   lamp();
+}
+// icons.js: lưới đủ 12x12, màu có thật, chỗ nào gọi biểu tượng thì biểu tượng phải có
+{
+  const src = require('fs').readFileSync(__dirname + '/icons.js', 'utf8');
+  const {ICONS, INK, EMOJI, LOGO, GLYPHS, dotsOf, num, pix, iconSheet} = new Function(src + ';return {ICONS, INK, EMOJI, LOGO, GLYPHS, dotsOf, num, pix, iconSheet}')();
+  for (const [k, g] of Object.entries(ICONS)) assert(/^(.{12}\|){11}.{12}$/.test(g) && [...g].every(c => c === '.' || c === '|' || c in INK), 'biểu tượng sai lưới: ' + k);
+  assert(/^(.{16}\|){15}.{16}$/.test(LOGO) && [...LOGO].every(c => c === '.' || c === '|' || c in INK), 'logo sai lưới');
+  assert(Object.values(GLYPHS).every(g => g.length === 7 && g.every(row => row.length === g[0].length)), 'chữ số sai lưới');
+  assert(dotsOf('1.2K').w === 4 + 1 + 2 + 1 + 6 + 1 + 6 && num('+48.2K').includes('+48.2K') && num('đ5') === 'đ5');
+  const used = [...html.matchAll(/icon\('(\w+)'\)|data-ico="(\w+)"|#i-(\w+)|hot\('(\w+)'/g)].map(m => m[1] ?? m[2] ?? m[3] ?? m[4]).concat(Object.values(EMOJI));
+  assert(used.length > 20 && used.every(k => ICONS[k]), 'thiếu biểu tượng: ' + used.filter(k => !ICONS[k]));
+  assert(iconSheet().includes('id="i-coin"') && pix('💎 5') === pix('💎') + ' 5');
 }
 // build.sh: file nào trang cần tải cũng phải được đưa lên mạng
 {

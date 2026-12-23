@@ -54,10 +54,8 @@ const SCENES = [
       land('#1f4a40', '#0e2228', '#3f8a5c', '#2b4a44');
       tufts(120, ['#2f7350', '#44955f', '#245a46'], 8);
       for (let i = 0; i < 16; i++) { const X = span(0, VW), y = span(LAND + 6, 212); px(X, y - 3, 1, 3, '#2f7350'); px(X - 1, y - 5, 3, 2, any(['#f4e9ff', '#ffd2e6', '#bfe4ff'])); }
-      for (const [X, d] of [[-4, 1], [564, -1]]) { // hai thân cây lớn làm khung
-        for (let y = 0; y < 292; y++) { const w = 15 + Math.max(0, y - 250) * 0.35 + Math.sin(y / 19) * 2; px(d > 0 ? X : X - w, y, w, 1, '#0d1c2b'); if (y % 5) px(X + d * w - (d > 0 ? 2 : 0), y, 2, 1, '#22455a'); }
+      for (const [X, d] of [[-4, 1], [564, -1]]) { // tán lá hai góc trên
         for (let i = 0; i < 26; i++) disc(X + d * span(0, 62), span(-6, 24), span(8, 15), span(5, 9), any(['#0f2434', '#143044', '#1b3d4e']));
-        ln(X + d * 14, 60, X + d * 40, 40, '#0d1c2b', 4);
       }
     },
   },
