@@ -1,6 +1,7 @@
 // Nhân vật pixel vẽ bằng code: mỗi người là một lưới SW x SH ô, dựng một lần rồi nhớ. Không cần file ảnh.
 // Mỗi phần (tóc, áo, vũ khí…) là một tập ô; part() tự thêm viền tối và ba sắc độ.
 const SW = 80, SH = 60, FOOT_X = 28, FOOT_Y = 55; // chỗ hai chân trong lưới
+const GEAR_COL = ['#a3a9b6', '#55c878', '#4f9dff', '#b56bff', '#ffb340', '#ff5a64']; // màu trang bị theo phẩm, cùng thứ tự với RARITY
 const TIER_COL = ['#9aa0b8', '#4f9dff', '#b56bff', '#ffb340']; // áo choàng theo phẩm
 
 // hair, hat: kiểu tóc và mũ. top, leg: màu áo, quần. w: vũ khí. Thứ tự theo mã nhân vật (chủng tộc * 4 + phẩm).
@@ -72,13 +73,15 @@ function brushes(W, H) {
 }
 
 // Lưới màu của một nhân vật. bob: 0 hoặc 1 (nhịp thở). arm: 0..1 độ vung tay.
-function heroGrid(id, bob = 0, arm = 0) {
+// look: 6 chữ số theo thứ tự SLOTS, 0 là không mặc, 1..6 là phẩm + 1. Đồ vẽ đè lên người nhưng chừa tóc và mặt, để vẫn nhận ra ai.
+function heroGrid(id, bob = 0, arm = 0, look = '000000') {
+  const [wOn, gOn, hOn, aOn, bOn, rOn] = [...look].map(Number), tint = n => mix('#c9d2e4', GEAR_COL[n - 1], 0.5 + n * 0.05);
   const L = LOOKS[id], race = id >> 2, tier = id & 3;
   const {g, put, area, ell, seg, poly, join, cut, part} = brushes(SW, SH);
   const dwarf = race === 2, orc = race === 3, drake = race === 4, ghost = race === 5;
   const low = dwarf ? 5 : orc ? -1 : 0, wide = dwarf ? 3 : orc ? 3 : 0;
   const hy = 27 + low + bob, ty = 37 + low + bob, hip = 47 + (dwarf ? 2 : 0); // tâm đầu, vai, hông
-  const metal = L.metal ?? '#c9d2e4', trim = L.trim ?? '#d9a441', cape = TIER_COL[tier];
+  const metal = hOn && L.hat ? tint(hOn) : L.metal ?? '#c9d2e4', edge = wOn ? tint(wOn) : null, trim = L.trim ?? '#d9a441', cape = TIER_COL[tier];
 
   // ---- vũ khí: ang 0 là chĩa lên, P(l, s) là điểm cách tay l theo cán, s theo ngang
   const reach = {bow: 5, spear: 6, hammer: 4, axe: 4}[L.w] ?? 1;
@@ -88,23 +91,23 @@ function heroGrid(id, bob = 0, arm = 0) {
   const weapon = () => {
     if (L.w === 'sword' || L.w === 'great') {
       const big = L.w === 'great', len = big ? 22 : 18;
-      part(rod(3, len, big ? 4 : 2.6), big ? '#ffe9a8' : '#dbe4f4'); part(rod(-3, 1, 1.5), '#7a4a2c'); part(rod(2, 2, 1.6, big ? -4 : -3, big ? 4 : 3), trim);
+      part(rod(3, len, big ? 4 : 2.6), edge ?? (big ? '#ffe9a8' : '#dbe4f4')); part(rod(-3, 1, 1.5), '#7a4a2c'); part(rod(2, 2, 1.6, big ? -4 : -3, big ? 4 : 3), trim);
     } else if (L.w === 'bow') {
       const pts = [-11, -7, 0, 7, 11].map((l, i) => P(l, [-3, 1, 3, 1, -3][i] + 1)), pull = P(0, -3 - arm * 5);
       for (const [a, b] of [[pts[0], pull], [pull, pts[4]]]) for (const i of seg(...a, ...b, 0.9)) g[i] = '#f4f0e0';
-      part(join(...pts.slice(1).map((p, i) => seg(...pts[i], ...p, 2.2))), tier === 3 ? '#f0b83a' : tier === 2 ? '#b9a8f0' : '#a8703c');
+      part(join(...pts.slice(1).map((p, i) => seg(...pts[i], ...p, 2.2))), edge ?? (tier === 3 ? '#f0b83a' : tier === 2 ? '#b9a8f0' : '#a8703c'));
       if (arm > 0.3) for (const i of seg(...pull, pull[0] + 14, pull[1], 1)) g[i] = '#fff6d0';
     } else if (L.w === 'hammer') {
-      part(rod(-4, 11, 2), '#7a5234'); part(join(rod(12, 12, 6, -4, 4), rod(14, 14, 6, -4, 4)), metal);
+      part(rod(-4, 11, 2), '#7a5234'); part(join(rod(12, 12, 6, -4, 4), rod(14, 14, 6, -4, 4)), edge ?? L.metal ?? '#c9d2e4');
     } else if (L.w === 'axe') {
-      part(rod(-5, 16, 2), '#7a5234'); part(poly(P(8, 1), P(5, 8), P(11, 9.5), P(17, 8), P(14, 1)), tier === 3 ? '#b8c4e0' : '#aab4c8');
-      if (tier > 1) part(poly(P(9, -1), P(7, -6), P(15, -6), P(13, -1)), '#aab4c8');
+      part(rod(-5, 16, 2), '#7a5234'); part(poly(P(8, 1), P(5, 8), P(11, 9.5), P(17, 8), P(14, 1)), edge ?? (tier === 3 ? '#b8c4e0' : '#aab4c8'));
+      if (tier > 1) part(poly(P(9, -1), P(7, -6), P(15, -6), P(13, -1)), edge ?? '#aab4c8');
     } else if (L.w === 'spear') {
-      part(rod(-11, 15, 1.8), '#8a6038'); part(poly(P(14, -3), P(23, 0), P(14, 3)), tier === 3 ? '#ffd45a' : '#d3dcec');
+      part(rod(-11, 15, 1.8), '#8a6038'); part(poly(P(14, -3), P(23, 0), P(14, 3)), edge ?? (tier === 3 ? '#ffd45a' : '#d3dcec'));
       if (tier > 1) part(rod(14, 14, 1.6, -4, 4), trim);
     } else {
       const [ox, oy] = [hand[0] + 5 + arm * 7, hand[1] - 5 - arm * 3];
-      part(ell(ox, oy, 3.6, 3.6), L.glow); put(ox + 1, oy - 1, '#ffffff'); put(ox, oy - 2, '#ffffff');
+      if (edge) part(cut(ell(ox, oy, 5.6, 5.6), ell(ox, oy, 4.4, 4.4)), edge); part(ell(ox, oy, 3.6, 3.6), edge ?? L.glow); put(ox + 1, oy - 1, '#ffffff'); put(ox, oy - 2, '#ffffff');
     }
   };
 
@@ -120,6 +123,8 @@ function heroGrid(id, bob = 0, arm = 0) {
       star: join(poly([24, 18 + bob], [30, 3 + bob], [36, 18 + bob]), poly([19, 30 + bob], [9, 20 + bob], [24, 18 + bob]), poly([36, 18 + bob], [50, 18 + bob], [41, 30 + bob])),
       shadow: join(poly([18, 28 + bob], [17, 10 + bob], [29, 15 + bob]), poly([31, 15 + bob], [42, 9 + bob], [42, 28 + bob]))}[L.wisp];
     part(join(head, top), L.skin);
+    if (aOn) { part(poly([22, 38 + bob], [37, 38 + bob], [35, 46 + bob], [29, 49 + bob], [23, 46 + bob]), tint(aOn)); if (aOn > 3) part(ell(30, 42 + bob, 1.8, 1.8), '#fff6d0'); }
+    if (bOn) part(seg(17, 51, 26, 51, 2.6), tint(bOn));
     if (L.wisp === 'shadow') for (const i of ell(31, 28 + bob, 8.5, 6.5)) g[i] = '#1d1736';
     else for (const i of ell(32, 29 + bob, 8, 6)) if (g[i] !== null) g[i] = mix(L.skin, L.glow, 0.65);
   } else {
@@ -130,10 +135,11 @@ function heroGrid(id, bob = 0, arm = 0) {
     if (L.hair === 'long') part(join(ell(22, hy + 3, 9, 11), poly([13, hy], [27, hy], [25, hy + 19], [20, hy + 16], [15, hy + 20])), L.hc);
     if (L.hair === 'pony') part(join(seg(18, hy - 3, 10, hy + 1, 6), seg(10, hy + 1, 8, hy + 11, 5), seg(8, hy + 11, 11, hy + 15, 2.5)), L.hc);
     // ---- chân, thân
-    const boot = mix(L.leg, '#6a4020', 0.45);
+    const boot = bOn ? tint(bOn) : mix(L.leg, '#6a4020', 0.45);
     for (const [x, d] of [[32 + wide * 0.6, 1], [24 - wide * 0.6, 0]]) {
       part(seg(x, hip - 1, x, FOOT_Y - 4, dwarf || orc ? 6 : 4.6), d ? mix(L.leg, '#140b20', 0.3) : L.leg);
       part(join(seg(x - 0.5, FOOT_Y - 2, x + 2.5, FOOT_Y - 2, 4)), d ? mix(boot, '#140b20', 0.3) : boot);
+      if (bOn > 1) part(seg(x - 1.5, FOOT_Y - 5, x + 1.5, FOOT_Y - 5, 2), d ? mix(boot, '#140b20', 0.3) : boot);
     }
     const a = 21 - wide, b = 34 + wide;
     part(L.skirt ? poly([a + 1, ty - 1], [b, ty - 1], [b, ty + 6], [b + 3, hip + 4], [a - 3, hip + 4], [a, ty + 6]) : poly([a, ty - 1], [b + 1, ty - 1], [b, hip + 1], [a + 0.5, hip + 1]), L.top);
@@ -141,10 +147,19 @@ function heroGrid(id, bob = 0, arm = 0) {
     for (let x = a + 1; x <= b - 1; x++) { put(x, hip - 2 + (L.skirt ? -1 : 0), mix(L.top, '#3a2010', 0.7)); }
     put(29, hip - 2 - (L.skirt ? 1 : 0), trim); put(30, hip - 2 - (L.skirt ? 1 : 0), trim);
     if (L.skirt || L.trim) for (let y = ty; y < hip - 3; y++) put(30, y, L.trim ?? mix(L.top, '#ffffff', 0.45));
+    if (aOn) { // giáp ngực; từ Hiếm có đai, từ Sử thi có ngọc
+      part(poly([a, ty - 1], [b + 1, ty - 1], [b, ty + 5], [(a + b) / 2, ty + 8], [a + 0.5, ty + 5]), tint(aOn));
+      if (aOn > 2) for (let x = a + 1; x < b; x++) put(x, hip - 2, GEAR_COL[aOn - 1]);
+      if (aOn > 3) part(ell((a + b) / 2 + 1, ty + 3, 1.7, 1.7), '#fff6d0');
+    }
     // tay gần: buông sau hông
     part(seg(a, ty + 2, a - 3 - arm * 2, ty + 8, orc ? 5 : 4), orc || drake ? L.skin : L.top);
-    part(ell(a - 3.5 - arm * 2, ty + 10, 2.2, 2.2), L.skin);
-    if (L.plate) { part(ell(a + 0.5, ty + 1, 4, 3.4), L.trim ?? metal); part(ell(b - 0.5, ty + 1, 3.4, 3), L.trim ?? metal); }
+    part(ell(a - 3.5 - arm * 2, ty + 10, gOn ? 2.8 : 2.2, gOn ? 2.8 : 2.2), gOn ? tint(gOn) : L.skin);
+    if (L.plate || aOn > 1) { // giáp vai, phẩm càng cao càng to; Thần thoại có gai
+      const col = aOn ? tint(aOn) : L.trim ?? metal, k = aOn > 3 ? 1 : 0;
+      if (aOn > 4) part(poly([a - 4, ty + 1], [a - 7, ty - 6], [a + 2, ty - 2]), col);
+      part(ell(a + 0.5, ty + 1, 4 + k, 3.4 + k), col); part(ell(b - 0.5, ty + 1, 3.4 + k, 3 + k), col);
+    }
 
     // ---- đầu
     if (race === 1) part(poly([21, hy - 1], [8, hy - 7], [13, hy + 1], [20, hy + 5]), L.skin);
@@ -189,6 +204,13 @@ function heroGrid(id, bob = 0, arm = 0) {
     if (L.hat === 'moon') { part(cut(ell(35, hy - 11, 4.6, 4.6), ell(37.5, hy - 13, 4, 4)), '#ffe48a', true); }
     if (L.hat === 'gem') { part(seg(19, hy - 5, 41, hy - 6, 1.8), '#f0b83a'); part(ell(35, hy - 6, 2.2, 2.6), '#ff6a5a'); }
   }
+  if (hOn) { // vành mũ trên trán; từ Hiếm có ngọc, từ Sử thi có cánh, từ Huyền thoại có mào
+    const col = tint(hOn), y = ghost ? 20 + bob : hy - 5;
+    if (hOn > 3) { part(poly([19, y + 2], [7, y - 7], [11, y + 1], [8, y + 2], [18, y + 5]), col); part(poly([41, y + 1], [50, y - 7], [48, y + 1], [42, y + 4]), col); }
+    if (hOn > 4) part(poly([26, y - 1], [28, y - 8], [32, y - 4], [36, y - 9], [38, y - 1]), col);
+    part(seg(18.5, y + 0.5, 41.5, y - 0.5, hOn > 1 ? 3.2 : 2.2), col);
+    if (hOn > 2) part(ell(34, y, 1.9, 1.9), hOn > 4 ? '#ffffff' : GEAR_COL[hOn - 1]);
+  }
   // ---- mắt, má, miệng
   const ey = hy + (ghost ? 0 : dwarf ? 0 : 1), white = L.wisp === 'shadow' || L.eye === '#ff4a3a';
   for (const x of drake ? [30, 36] : [30, 37]) {
@@ -201,12 +223,18 @@ function heroGrid(id, bob = 0, arm = 0) {
   if (orc || dwarf) for (const x of [29, 30, 31, 32, 37, 38, 39, 40]) for (let y = 0; y <= orc; y++) put(x, ey - 2 - y + (x === 32 || x === 37 ? 1 : 0), mix(L.beard ?? L.skin, '#140b20', L.beard ? 0.2 : 0.65)); // chân mày
 
   // ---- tay cầm vũ khí, ở trước cùng
-  weapon();
+  const bare = g.slice(); weapon();
+  if (wOn > 3) { // từ Sử thi: vũ khí tỏa viền sáng
+    const lit = []; for (let i = SW * 2; i < SW * (SH - 2); i++) if (!g[i] && i % SW > 1 && i % SW < SW - 2 && [1, -1, SW, -SW].some(d => g[i + d] && g[i + d] !== bare[i + d])) lit.push(i);
+    for (const i of lit) g[i] = GEAR_COL[wOn - 1];
+  }
   if (!ghost) {
     const sx = 34 + wide, sy = ty + 3;
     part(seg(sx, sy, hand[0] - 2, hand[1], orc ? 5 : 4), orc || drake ? L.skin : mix(L.top, '#ffffff', 0.08));
-    part(ell(hand[0], hand[1], 2.4, 2.4), L.skin);
-  } else part(ell(hand[0] - 3, hand[1] - 1, 2.4, 2.2), L.skin);
+    if (gOn) part(seg(hand[0] - 4, hand[1] - 0.5, hand[0] - 2.5, hand[1] - 0.2, 4.6), tint(gOn));
+    part(ell(hand[0], hand[1], gOn ? 2.9 : 2.4, gOn ? 2.9 : 2.4), gOn ? tint(gOn) : L.skin);
+  } else part(ell(hand[0] - 3, hand[1] - 1, 2.4, 2.2), gOn ? tint(gOn) : L.skin);
+  if (rOn) { const x = hand[0] - (ghost ? 3 : 0), y = hand[1]; for (const [i, j] of rOn > 3 ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 0], [1, 0]]) put(x + i, y + j, i || j ? GEAR_COL[rOn - 1] : '#ffffff'); if (rOn < 4) put(x, y, GEAR_COL[rOn - 1]); }
   return g;
 }
 
@@ -277,10 +305,10 @@ function petGrid(kind, bob = 0) {
 
 const heroFrames = {}, petFrames = {};
 const petSprite = (kind, bob = 0) => petFrames[kind + bob] ??= gridCanvas(petGrid(kind, bob), PW, PH);
-// 2 nhịp thở x 4 nấc vung tay, dựng khi cần.
-function heroSprite(id, bob = 0, arm = 0) {
-  const a = Math.round(arm * 3);
-  return heroFrames[id + '/' + bob + '/' + a] ??= gridCanvas(heroGrid(id, bob, a / 3), SW, SH);
+// 2 nhịp thở x 4 nấc vung tay, dựng khi cần. Đổi đồ thì bỏ hình cũ của người đó.
+function heroSprite(id, bob = 0, arm = 0, look = '000000') {
+  const a = Math.round(arm * 3), mine = heroFrames[id]?.look === look ? heroFrames[id] : heroFrames[id] = {look};
+  return mine[bob + '/' + a] ??= gridCanvas(heroGrid(id, bob, a / 3, look), SW, SH);
 }
 // Biến hình đang vẽ trơn trên khung k thành pixel: bỏ nét mờ ở rìa, sáng tối theo nấc, thêm viền.
 function pixelate(k) {

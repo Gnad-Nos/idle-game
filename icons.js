@@ -6,7 +6,6 @@ const ICONS = {
   lantern: '....kkkk....|...kk..kk...|..kkkkkkkk..|.krrrrrrrmk.|..kkkkkkkk..|.kooyyyyook.|.koyywwyyok.|.koywwwwyok.|.koyywwyyok.|.kooyyyyook.|..kkkkkkkk..|...krrrmk...',
   coin: '....kkkk....|..kkooookk..|.kooyyyyodk.|.koyywwyydk.|koyywyydyydk|koyywyydyydk|koyywyydyydk|koyywyydyydk|.koyyddyydk.|.kooyyyyddk.|..kkddddkk..|....kkkk....',
   gem: '............|..kkkkkkkk..|.kcwbbbbBBk.|kcwbbbbbbBBk|kBBBBBBBBBBk|kbbcbbbbBBBk|.kbbcbbbBBk.|..kbbcbBBk..|...kbbBBk...|....kbBk....|.....kk.....|............',
-  flame: '.....kk.....|....kook....|....kooork..|...koooork..|.kkkooyook..|kookoyyookk.|kooooyyyook.|kooyyyyyyok.|kroywwyyyok.|.kryywwyork.|..krryyrrk..|...kkkkkk...',
   team: '............|..kkkk.kkk..|.knnnnkssSk.|.kttttkttSk.|.ktkttkktSk.|..ktttkttk..|.kkkkkkkkkk.|kBbbbbkGggGk|kBbbbbkGggGk|kBbbbbkGggGk|kkkkkkkkkkkk|............',
   star: '.....kk.....|....kyyk....|....kyyk....|kkkkywwykkkk|kyyywwwwyyyk|.kyywwwwyyk.|..kyywwyyk..|..kyyyyyyk..|.kyyykkyyyk.|.kyyk..kyyk.|.kkk....kkk.|............',
   bag: '....kkkk....|...kk..kk...|..kkkkkkkk..|.knnnnnnnNk.|.knnnnnnnNk.|kNNNNNNNNNNk|kknnkyyknnkk|knnnkyyknnNk|knnnnkknnnNk|knnnnnnnnnNk|kNNNNNNNNNNk|.kkkkkkkkkk.',
@@ -16,7 +15,6 @@ const ICONS = {
   user: '...kkkkkk...|..kssssssk..|..kssssssk..|..kssssssk..|..kssssssk..|...kssssk...|..kkkkkkkk..|.kssssssssk.|kssssssssSSk|kssssssssSSk|kssssssssSSk|kkkkkkkkkkkk',
   cloud: '............|.....kkkk...|...kkwwwwk..|..kwwwwwwwk.|.kkwwwwwwwkk|kwwwwwwwwwwk|kwwwwwwwwwsk|kwwwwwwwwssk|.kssssssssk.|..kkkkkkkk..|............|............',
   disk: 'kkkkkkkkkkk.|kbkssssskbkk|kbkssskskbBk|kbkssskskbBk|kbkssssskbBk|kbbkkkkkbbBk|kbbbbbbbbbBk|kbkkkkkkkkBk|kbkwwwwwwkBk|kbkwSSSSwkBk|kbkwwwwwwkBk|kkkkkkkkkkkk',
-  lock: '...kkkkkk...|..kssssssk..|..kskkkksk..|..ksk..ksk..|.kkskkkkskk.|.kyyyyyyydk.|.kyyykkyydk.|.kyyykkyydk.|.kyyykkyydk.|.kyyyyyyydk.|.kddddddddk.|.kkkkkkkkkk.',
   crown: '............|.....kk.....|....kyyk....|kk..kyyk..kk|kykkyyyykkyk|kyykyyyykyyk|kyyyyyyyyyyk|kyryyrryyryk|kyyyyyyyyydk|.kddddddddk.|.kkkkkkkkkk.|............',
   check: '............|..........k.|.........kgk|........kggk|.......kggk.|.k....kggk..|kgk..kggk...|kggkkggk....|.kggggk.....|..kggk......|...kk.......|............',
   plus: '............|....****....|....****....|....****....|.**********.|.**********.|.**********.|.**********.|....****....|....****....|....****....|............',
@@ -37,7 +35,7 @@ const ICONS = {
   flag: '.kk.........|.kNkkkkkkk..|.kNrrrrrrmk.|.kNrrrrrmk..|.kNrrrrmk...|.kNrrrrrmk..|.kNrrrrrrmk.|.kNkkkkkkk..|.kNk........|.kNk........|.kNk........|.kkk........',
 };
 // Emoji còn nằm trong câu chữ được đổi sang biểu tượng lúc hiện ra.
-const EMOJI = {'🏮': 'lantern', '💎': 'gem', '🔥': 'flame', '👤': 'user', '☁️': 'cloud', '💾': 'disk', '🎲': 'star', '🐾': 'paw', '🔓': 'lock', '🎁': 'gift',
+const EMOJI = {'🏮': 'lantern', '💎': 'gem', '👤': 'user', '☁️': 'cloud', '💾': 'disk', '🎲': 'star', '🐾': 'paw', '🎁': 'gift',
   '💨': 'boot', '⚠️': 'skull', '🗺️': 'flag', '🌙': 'moon'};
 const icon = name => `<svg class="px" viewBox="0 0 12 12" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const pix = html => html.replace(new RegExp(Object.keys(EMOJI).join('|'), 'gu'), e => icon(EMOJI[e]));
