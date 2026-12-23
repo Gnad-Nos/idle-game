@@ -366,9 +366,37 @@ function findPet(s, rng) {
 }
 
 // ---- trận đánh ----
-function spawn(s) {
-  const boss = isBoss(s.stage), n = s.stage - 1, hp = 60 * 1.17 ** n * (boss ? 6 : 1);
-  s.b.enemy = {hp, max: hp, atk: 6 * 1.15 ** n * (boss ? 1.6 : 1), boss};
+// hp, atk là hệ số nhân; rate: số giây giữa hai đòn. trait: cách đánh riêng, xử lý trong step().
+const MONSTERS = {
+  shade:  {name: 'Bóng ma',    hp: 1,    atk: 1,    rate: 1.2},
+  bat:    {name: 'Dơi đêm',    hp: 0.75, atk: 0.6,  rate: 0.6, note: 'đánh nhanh'},
+  slime:  {name: 'Nhớt xanh',  hp: 1,    atk: 0.9,  rate: 1.2, trait: 'regen', note: 'tự hồi máu'},
+  shroom: {name: 'Nấm độc',    hp: 0.95, atk: 0.35, rate: 1.4, trait: 'splash', note: 'đánh cả đội'},
+  golem:  {name: 'Người đá',   hp: 1.6,  atk: 1.3,  rate: 2,   note: 'trâu, đánh chậm'},
+  wolf:   {name: 'Sói xám',    hp: 0.85, atk: 1.1,  rate: 1.1, trait: 'hunt', note: 'cắn người yếu nhất'},
+  spider: {name: 'Nhện hang',  hp: 0.95, atk: 0.8,  rate: 1.2, trait: 'web', note: 'tơ làm chậm'},
+  bones:  {name: 'Bộ xương',   hp: 0.75, atk: 1,    rate: 1.2, trait: 'undying', note: 'sống lại một lần'},
+  ember:  {name: 'Ma lửa',     hp: 0.7,  atk: 1.4,  rate: 1.3, note: 'công cao, máu mỏng'},
+  chest:  {name: 'Rương chạy', hp: 1.2,  atk: 0.2,  rate: 1.5, note: 'hạ trong 12 giây để lấy kho báu'},
+};
+// Mỗi 10 ải là một vùng, hết danh sách thì quay lại từ đầu. boss: loài của trùm, dùng luôn cách đánh của loài đó.
+const ZONES = [
+  {name: 'Rừng Đêm',    kinds: ['shade', 'slime', 'bat'],     boss: 'shade',  title: 'Chúa Bóng Đêm'},
+  {name: 'Đầm Nấm',     kinds: ['slime', 'shroom', 'bat'],    boss: 'shroom', title: 'Nấm Mẹ'},
+  {name: 'Đồi Sói',     kinds: ['wolf', 'shade', 'golem'],    boss: 'wolf',   title: 'Sói Đầu Đàn'},
+  {name: 'Hang Tơ',     kinds: ['spider', 'bat', 'slime'],    boss: 'spider', title: 'Nhện Chúa'},
+  {name: 'Nghĩa Địa',   kinds: ['bones', 'shade', 'wolf'],    boss: 'bones',  title: 'Tướng Xương'},
+  {name: 'Mỏ Đá',       kinds: ['golem', 'spider', 'bones'],  boss: 'golem',  title: 'Khổng Lồ Đá'},
+  {name: 'Miệng Lửa',   kinds: ['ember', 'golem', 'shroom'],  boss: 'ember',  title: 'Chúa Lửa'},
+];
+const zoneOf = st => ZONES[Math.floor((st - 1) / 10) % ZONES.length];
+function spawn(s, rng) {
+  const boss = isBoss(s.stage), n = s.stage - 1, z = zoneOf(s.stage);
+  const kind = boss ? z.boss : rng() < 0.02 ? 'chest' : z.kinds[Math.floor(rng() * z.kinds.length)];
+  const elite = !boss && kind !== 'chest' && rng() < 0.06, m = MONSTERS[kind];
+  const hp = 90 * 1.17 ** n * m.hp * (boss ? 6 : elite ? 2.5 : 1);
+  s.b.enemy = {kind, boss, elite, hp, max: hp, atk: 8 * 1.15 ** n * m.atk * (boss ? 1.6 : elite ? 1.3 : 1), t: 0, back: false};
+  s.b.ecd = Math.min(0.9, m.rate);
 }
 // Kỹ năng theo chủng tộc. Trả về false khi chưa cần dùng.
 function cast(s, i, h, hit) {
@@ -393,10 +421,11 @@ function step(s, dt, rng = Math.random, emit = () => {}) {
   if (s.autoRe && s.push && s.since > 600 && essenceGain(s) > s.essence * 0.05) {
     Object.assign(s, rebirth(s)); emit('rebirth', s.essence);
   }
-  if (!s.b.enemy) spawn(s);
-  const b = s.b, e = b.enemy, st = teamStats(s);
+  if (!s.b.enemy) spawn(s, rng);
+  const b = s.b, e = b.enemy, st = teamStats(s), m = MONSTERS[e.kind];
   const hit = (i, dmg, crit = false) => { if (b.rally > 0) dmg *= 1.3; e.hp -= dmg; emit('hit', {i, dmg, crit}); };
-  b.rally -= dt;
+  b.rally -= dt; e.t += dt;
+  if (m.trait === 'regen') e.hp = Math.min(e.max, e.hp + e.max * 0.01 * dt);
   if (b.burnT > 0) { b.burnT -= dt; e.hp -= b.burn * dt; }
   for (let i = 0; i < TEAM; i++) {
     const h = st.list[i];
@@ -407,16 +436,22 @@ function step(s, dt, rng = Math.random, emit = () => {}) {
     if (b.cd[i] <= 0) { b.cd[i] += 1 / h.speed; const crit = rng() < h.crit; hit(i, h.atk * (crit ? 2 : 1), crit); }
   }
   if (s.pet && (b.pcd -= dt) <= 0) { b.pcd = 2; hit(-1, st.atk * (0.3 + 0.03 * s.pets[s.pet])); }
+  if (e.hp <= 0 && m.trait === 'undying' && !e.back) { e.back = true; e.hp = e.max * 0.35; emit('revive', e.kind); }
   if (e.hp <= 0) return win(s, rng, emit);
+  if (e.kind === 'chest' && e.t > 12) { b.enemy = null; return emit('flee'); }
   if ((b.ecd -= dt) > 0) return;
-  b.ecd += 1.2;
+  b.ecd += m.rate;
   const alive = s.team.map((id, i) => i).filter(i => st.list[i] && b.hp[i] > 0);
+  const atk = e.atk * (1 + Math.max(0, e.t - 30) * 0.1); // quá 30 giây thì quái nổi điên, để trận nào cũng có hồi kết
   const hurt = (i, dmg) => {
     const block = Math.min(b.shield, dmg); b.shield -= block; dmg -= block;
     b.hp[i] = Math.max(0, b.hp[i] - dmg / st.list[i].hp); emit('hurt', {i, dmg});
+    if (m.trait === 'web') b.cd[i] = Math.min(2, b.cd[i] + 0.5);
   };
-  if (e.boss) alive.forEach(i => hurt(i, e.atk * 0.4)); // trùm đánh cả đội
-  else hurt(alive[roll(weights(s, alive), rng)], e.atk);
+  if (m.trait === 'splash') alive.forEach(i => hurt(i, atk));
+  else if (e.boss) alive.forEach(i => hurt(i, atk * 0.4)); // trùm đánh cả đội
+  else if (m.trait === 'hunt') hurt(alive.reduce((a, i) => b.hp[i] < b.hp[a] ? i : a), atk);
+  else hurt(alive[roll(weights(s, alive), rng)], atk);
   if (alive.every(i => b.hp[i] <= 0)) lose(s, emit);
 }
 function weights(s, alive) {
@@ -424,18 +459,19 @@ function weights(s, alive) {
   return w.map(x => x / sum);
 }
 function win(s, rng, emit) {
-  const n = s.stage - 1, b = s.b, boss = b.enemy.boss;
-  s.gold += Math.ceil(4 * 1.16 ** n * (boss ? 8 : 1) * teamStats(s).gold);
-  s.xp += Math.ceil(5 * 1.13 ** n * (boss ? 5 : 1));
+  const n = s.stage - 1, b = s.b, {boss, elite, kind} = b.enemy, chest = kind === 'chest';
+  s.gold += Math.ceil(4 * 1.16 ** n * (boss ? 8 : chest ? 5 : elite ? 3 : 1) * teamStats(s).gold);
+  s.xp += Math.ceil(5 * 1.13 ** n * (boss ? 5 : elite ? 2.5 : 1));
   while (s.xp >= xpNeed(s.lv)) {
     s.xp -= xpNeed(s.lv); s.lv++; changed(s); emit('level', s.lv);
     if (s.lv > s.topLv) { s.topLv = s.lv; s.gems += 10; if (SLOT_LV.includes(s.lv)) emit('slot', openSlots(s)); }
   }
-  if (boss || rng() < 0.15) {
-    const it = makeItem(s.stage, rng, boss), at = s.autoGear ? autoEquip(s, it) : -1;
+  if (boss || elite || chest || rng() < 0.15) {
+    const it = makeItem(s.stage, rng, boss || elite || chest), at = s.autoGear ? autoEquip(s, it) : -1;
     if (at < 0) stash(s, it);
     emit('drop', {it, at});
   }
+  if (chest) { s.gems += 3; emit('chest'); }
   if (rng() < 0.1) { s.gems++; emit('gems', 1); }
   if (boss) {
     const gems = s.stage > s.top ? 50 : 10; // lần đầu hạ trùm này được thưởng nhiều
@@ -450,7 +486,7 @@ function win(s, rng, emit) {
     emit('stage', s.stage);
   }
   if (s.auto) autoBuy(s);
-  b.enemy = null; b.ecd = 0.9;
+  b.enemy = null;
   for (let i = 0; i < TEAM; i++) { b.cd[i] = Math.max(b.cd[i], 0.3); if (b.hp[i] <= 0) b.hp[i] = 0.25; } // hạ xong quái thì người gục đứng dậy
 }
 function lose(s, emit) {
@@ -597,6 +633,43 @@ function drawPet(px, py) {
   if (S.pet === 'owl') { oval(px - 8, py, 6, 10, '#7d5636', 0.4); oval(px + 10, py - 11, 2, 3, '#ffb347'); }
   oval(px + 6, py - 14, 2, 2, '#ffe9a0'); oval(px + 13, py - 14, 2, 2, '#ffe9a0');
 }
+// Quái cao khoảng 60, gốc tọa độ ở chân, mặt quay sang trái.
+function drawMonster(kind, t) {
+  const bob = Math.sin(t * 3) * 2, eyes = (x, y, col = '#fff6c9', r = 3) => { oval(x, y, r, r * 1.3, col); oval(x + 12, y, r, r * 1.3, col); };
+  const legs = (col, xs, w = 5) => xs.forEach((x, i) => line(col, w, x, -14, x + Math.sin(t * 5 + i * 2) * 3, -1));
+  if (kind === 'shade') {
+    oval(0, -34 + bob, 28, 28, '#5f54a8'); for (let i = -2; i <= 2; i++) oval(i * 11, -12 + bob + Math.sin(t * 4 + i) * 3, 6, 10, '#5f54a8'); eyes(-13, -37 + bob);
+  } else if (kind === 'bat') {
+    const y = -42 + bob * 2, f = Math.sin(t * 14) * 14;
+    for (const d of [-1, 1]) { tri('#5b3a6e', d * 6, y - 4, d * 42, y - 14 - f, d * 26, y + 12); tri('#6f4886', d * 6, y, d * 26, y - 16 - f / 2, d * 18, y + 14); tri('#7d5494', d * 4, y - 10, d * 11, y - 27, d * 13, y - 8); }
+    oval(0, y, 14, 15, '#7d5494'); eyes(-9, y - 3, '#ff8a8a', 2.6); tri('#fff', -7, y + 6, -5, y + 12, -3, y + 6); tri('#fff', 0, y + 6, 2, y + 12, 4, y + 6);
+  } else if (kind === 'slime') {
+    const q = Math.sin(t * 4) * 3; oval(0, -20 + q / 2, 30 + q, 21 - q, '#4fbf76'); oval(0, -7, 33 + q, 8, '#3f9f62'); oval(10, -30 + q, 7, 4, '#a8f0bd', -0.5); eyes(-15, -22, '#12331f', 3.4);
+  } else if (kind === 'shroom') {
+    oval(0, -16, 15, 17, '#efe0c4'); c.fillStyle = '#b8467e'; c.beginPath(); c.ellipse(0, -30 + bob / 2, 34, 27, 0, Math.PI, 0); c.fill();
+    for (const [x, y, r] of [[-18, -38, 5], [2, -47, 6], [19, -37, 4]]) oval(x, y + bob / 2, r, r * 0.8, '#ffd9ec'); eyes(-10, -18, '#3a1a2c', 2.6);
+    for (let i = 0; i < 4; i++) oval(-30 + i * 20, -45 - (t * 18 + i * 13) % 28, 2, 2, '#c9f08a99');
+  } else if (kind === 'golem') {
+    legs('#6d7486', [-13, 13], 13); c.fillStyle = '#858da3'; c.fillRect(-26, -50, 52, 38); c.fillStyle = '#9aa2b8'; c.fillRect(-14, -66 + bob / 2, 28, 20);
+    line('#757d92', 13, -30, -44, -36, -20 + bob); line('#757d92', 13, 30, -44, 36, -20 - bob); line('#5b6274', 2, -8, -48, -2, -36, -10, -26); oval(10, -22, 7, 4, '#5f9a5a'); eyes(-9, -57 + bob / 2, '#8ff0ff', 3);
+  } else if (kind === 'wolf') {
+    line('#6f778c', 8, 24, -30, 40, -42 + bob); legs('#5d6579', [-16, -8, 12, 20]); oval(4, -26, 26, 14, '#7f889e'); oval(-20, -38 + bob / 2, 14, 12, '#8f98ae'); oval(-32, -34 + bob / 2, 9, 6, '#a7afc2'); oval(-40, -36 + bob / 2, 2.5, 2.5, '#1b1020');
+    tri('#8f98ae', -24, -46, -21, -61, -13, -47); tri('#6f778c', -16, -47, -10, -60, -7, -44); oval(-24, -41 + bob / 2, 2.4, 3, '#ffd34d'); tri('#fff', -33, -30, -31, -24, -29, -30);
+  } else if (kind === 'spider') {
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const w = Math.sin(t * 6 + i * 1.7) * 3; line('#8a6aa8', 3.5, d * 8, -22, d * (22 + i * 5), -44 + i * 8 + w, d * (30 + i * 4), -1); }
+    oval(12, -27, 20, 17, '#6a4c86'); tri('#ff6b81', 8, -38, 16, -38, 12, -28); tri('#ff6b81', 8, -18, 16, -18, 12, -28); oval(-12, -22, 13, 11, '#7d5b9c');
+    for (const [x, y] of [[-20, -26], [-14, -27], [-19, -20], [-13, -20]]) oval(x, y, 2.2, 2.2, '#ff9aa8');
+  } else if (kind === 'bones') {
+    const w = '#e6e2d3'; line(w, 4, -6, -20, -8, -1); line(w, 4, 6, -20, 8, -1); line(w, 4, 0, -42, 0, -20); for (const y of [-38, -32, -26]) line(w, 3, -10, y, 10, y);
+    line(w, 4, 9, -40, 19, -28 + bob); line(w, 4, -9, -40, -20, -32 + bob); line('#9fb0c8', 4, -20, -28 + bob, -30, -58 + bob); oval(0, -53 + bob / 2, 13, 12, w); c.fillStyle = w; c.fillRect(-8, -45 + bob / 2, 14, 6); eyes(-7, -54 + bob / 2, '#2a1f33', 3.6);
+  } else if (kind === 'ember') {
+    for (let i = 0; i < 3; i++) { const s = 1 - i * 0.28, w = Math.sin(t * 9 + i) * 4; c.fillStyle = ['#e2492e', '#ff8a3a', '#ffd76b'][i]; c.beginPath(); c.moveTo(-24 * s, -14); c.quadraticCurveTo(-26 * s, -40 * s, w, -20 - 46 * s); c.quadraticCurveTo(26 * s, -40 * s, 24 * s, -14); c.quadraticCurveTo(0, 6, -24 * s, -14); c.fill(); }
+    eyes(-9, -24, '#5a1206', 3);
+  } else {
+    const y = Math.abs(Math.sin(t * 8)) * -6; legs('#c98f55', [-13, 13]); c.fillStyle = '#9a6233'; c.fillRect(-26, -36 + y, 52, 24); c.fillStyle = '#b9783f'; c.beginPath(); c.ellipse(0, -36 + y, 26, 17, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#ffd479'; c.fillRect(-26, -38 + y, 52, 4); c.fillRect(-4, -40 + y, 8, 11); eyes(-15, -45 + y, '#fff', 3); for (let i = 0; i < 3; i++) oval(-16 + i * 16, -58 + y - (t * 14 + i * 9) % 12, 3, 3, '#ffe9a0');
+  }
+}
 const hpBar = (x, y, w, v, col) => { c.fillStyle = '#000a'; c.fillRect(x - w / 2, y, w, 5); c.fillStyle = col; c.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, v)), 5); };
 function draw(ms) {
   const t = calm ? 0 : ms / 1000, zone = Math.floor((S.stage - 1) / 10), b = S.b;
@@ -621,13 +694,18 @@ function draw(ms) {
   // quái
   const e = b.enemy;
   if (e) {
-    const r = e.boss ? 58 : 32, x = 440, ey = 252 - r + Math.sin(t * 3) * 5, col = `hsl(${hue + 40} 40% ${e.boss ? 24 : 30}%)`;
-    if (e.boss || zone % 2) for (const d of [-1, 1]) tri(e.boss ? '#e8dcc0' : col, x + d * r * 0.3, ey - r * 0.75, x + d * r * 0.95, ey - r * 1.45, x + d * r * 0.8, ey - r * 0.45);
-    oval(x, ey, r, r, col);
-    for (let i = -2; i <= 2; i++) oval(x + i * r * 0.4, ey + r * 0.8 + Math.sin(t * 4 + i) * 3, r * 0.2, r * 0.3, col);
-    for (const d of [-1, 1]) oval(x + d * r * 0.35 - 5, ey - 4, r * 0.13, r * 0.17, e.boss ? '#ff6b6b' : '#fff6c9');
-    if (b.burnT > 0) for (let i = 0; i < 5; i++) oval(x - r * 0.7 + i * r * 0.35, ey + r * 0.5 - ((t * 60 + i * 17) % (r * 1.2)), 4, 7, i % 2 ? '#ffb340cc' : '#ff6a3dcc');
-    hpBar(x, ey - r * 1.5 - 8, e.boss ? 120 : 80, e.hp / e.max, '#ff7b8a');
+    const m = MONSTERS[e.kind], k = e.boss ? 1.75 : e.elite ? 1.25 : 1, x = 440, top = 262 - 78 * k;
+    if (e.elite || e.boss) { c.globalAlpha = 0.35 + 0.15 * Math.sin(t * 4); oval(x, 262 - 32 * k, 46 * k, 42 * k, e.boss ? '#ff4d5e' : '#ffb340'); c.globalAlpha = 1; }
+    oval(x, 262, 32 * k, 6, '#0006');
+    c.save(); c.translate(x, 262); c.scale(k, k); drawMonster(e.kind, t);
+    if (e.boss) { c.fillStyle = '#ffd479'; c.beginPath(); c.moveTo(-13, -66); [[-15, -80], [-6, -72], [0, -83], [6, -72], [15, -80], [13, -66]].forEach(q => c.lineTo(...q)); c.fill(); }
+    c.restore();
+    if (b.burnT > 0) for (let i = 0; i < 5; i++) oval(x - 24 * k + i * 12 * k, 258 - ((t * 60 + i * 17) % (45 * k)), 4, 7, i % 2 ? '#ffb340cc' : '#ff6a3dcc');
+    hpBar(x, top - 14, e.boss ? 120 : 80, e.hp / e.max, '#ff7b8a');
+    c.textAlign = 'center'; c.strokeStyle = '#000a'; c.lineWidth = 3; c.lineJoin = 'round';
+    const label = (s, y, font, col) => { c.font = font; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
+    label(e.boss ? zoneOf(S.stage).title : (e.elite ? '★ ' : '') + m.name, top - 31, 'bold 14px system-ui', e.boss ? '#ff9aaa' : e.elite ? '#ffc15e' : '#fff');
+    if (m.note) label(e.t > 30 ? 'nổi điên!' : m.note, top - 18, '11px system-ui', '#d5d8f2');
   }
   // đội hình: hàng sau vẽ trước
   for (let i = 0; i < TEAM; i++) {
@@ -673,7 +751,7 @@ const heroName = id => `<span class="t${tierOf(id)}">${NAMES[id]}</span>`;
 function onEvent(type, d) {
   if (type === 'hit') {
     if (d.i >= 0) swing[d.i] = 1;
-    fx.push({x: 400 + Math.random() * 80, y: 130 + Math.random() * 50, t: 1, s: fmt(d.dmg), c: d.i < 0 ? '#9fe8ff' : d.crit ? '#ffc15e' : '#fff', z: d.crit ? 17 : 12});
+    fx.push({x: 385 + Math.random() * 110, y: 215 + Math.random() * 45, t: 1, s: fmt(d.dmg), c: d.i < 0 ? '#9fe8ff' : d.crit ? '#ffc15e' : '#fff', z: d.crit ? 17 : 12});
   }
   if (type === 'hurt') { flash[d.i] = 1; fx.push({x: POS[d.i][0], y: POS[d.i][1] - 48, t: 1, s: '-' + fmt(d.dmg), c: '#ff8a8a', z: 11}); }
   if (type === 'skill') fx.push({x: POS[d.i][0], y: POS[d.i][1] - 58, t: 1.3, s: RACES[d.race].skill, c: '#ffd479', z: 13});
@@ -682,8 +760,12 @@ function onEvent(type, d) {
   if (type === 'slot') log(`🔓 Mở ô đội hình thứ ${d}`);
   if (type === 'gems' && d > 1) log(`💎 Hạ trùm, nhận ${d} ngọc`);
   if (type === 'drop' && d.it.rar >= 2) log(`${SLOT_ICO[d.it.sl]} Rớt ${itemName(d.it)}${d.at >= 0 ? `, ${NAMES[S.team[d.at]]} mặc luôn` : ''}`);
+  if (type === 'chest') log('🎁 Hạ Rương chạy: thêm vàng, đồ và 3 ngọc!');
+  if (type === 'flee') log('💨 Rương chạy trốn mất rồi.');
+  if (type === 'revive') fx.push({x: 440, y: 205, t: 1.3, s: 'Sống lại!', c: '#d8f5c0', z: 14});
   if (type === 'lose') log(`Đội bị đánh bật, lùi về ải ${d} cày thêm.`);
-  if (type === 'stage' && isBoss(d)) log(`⚠️ Trùm xuất hiện ở ải ${d}`);
+  if (type === 'stage' && isBoss(d)) log(`⚠️ Ải ${d}: ${zoneOf(d).title} xuất hiện`);
+  if (type === 'stage' && d % 10 === 1) log(`🗺️ Tới ${zoneOf(d).name}`);
 }
 
 const saveData = () => ({s: pack(S), at: last});
@@ -749,7 +831,7 @@ $('sellbelow').innerHTML = RARITY.slice(0, 5).map((n, i) => `<option value="${i}
 const set = (id, html) => { if ($(id).dataset.h !== html) { $(id).innerHTML = html; $(id).dataset.h = html; } };
 function render() {
   const st = teamStats(S), g = essenceGain(S), open = openSlots(S);
-  set('stage', `Ải ${S.stage}${isBoss(S.stage) ? ' · TRÙM' : ` · ${Math.max(0, S.kills)}/${need(S.stage)}`} <small>(xa nhất ${S.best})</small>`);
+  set('stage', `Ải ${S.stage}${isBoss(S.stage) ? ' · TRÙM' : ` · ${Math.max(0, S.kills)}/${need(S.stage)}`} <small>${zoneOf(S.stage).name} · xa nhất ${S.best}</small>`);
   set('gold', `${COIN} ${fmt(S.gold)}`);
   set('gems', `💎 ${fmt(S.gems)}`);
   set('ess', `🔥 ${fmt(S.essence)}`);

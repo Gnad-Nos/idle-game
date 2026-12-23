@@ -27,6 +27,7 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 - **6 chủng tộc** (`RACES`): chỉ số gốc và một kỹ năng riêng (`cast()`). Mỗi chủng tộc có 4 nhân vật theo 4 phẩm, tên ở `NAMES`, hình vẽ bằng code trong `drawHero()`.
 - **Quay thưởng** (`pull()`) bằng ngọc kiếm trong game, không có tiền thật. Tỉ lệ `TRATE` hiện công khai; chắc chắn Sử thi sau 10 lượt, Huyền thoại sau 60. Trùng thì lên sao.
 - **Trang bị** 6 vị trí (`SLOTS`), 6 phẩm màu (`RARITY`), dòng phụ ngẫu nhiên (`AFFIX`). Gắn với **ô đội hình**, không gắn với nhân vật. Túi 40 món, đầy thì tự bán món rẻ nhất.
+- **Quái** (`MONSTERS`): 10 loài, mỗi loài có hệ số máu, công, nhịp đánh và có thể có cách đánh riêng (`trait`, xử lý trong `step()`), hình ở `drawMonster()`. **Vùng** (`ZONES`): mỗi 10 ải một vùng, 7 vùng rồi lặp lại, mỗi vùng 3 loài và một trùm riêng. Quái thường có 6% là tinh anh (★), 2% là Rương chạy.
 - Nâng cấp bằng vàng, thú cưng rơi từ trùm, tái sinh. Tái sinh chỉ đưa cấp, ải, vàng, nâng cấp về đầu.
 
 ## Cấu trúc
@@ -65,7 +66,8 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 ## Cân bằng
 
 Sức đội mỗi ải phải tăng chậm hơn máu quái (1.17 mỗi ải), nếu không game sẽ lạm phát tới tràn số. Các số liên quan: `grow` của nâng cấp (1.3), `GEAR_GROW` của trang bị (1.07 mỗi ải), vàng (1.16 mỗi ải). Trang bị tăng càng nhanh thì phẩm màu càng mất ý nghĩa. Đổi số nào cũng chạy `node test.js` và xem bảng tiến độ in ra.
-Nhịp hiện tại: ô thứ 6 mở trong 5 phút đầu, tái sinh mở (ải 30) khoảng 5 phút, 8 giờ không tái sinh tới khoảng ải 170 với 25 lượt quay.
+Trận quá 30 giây thì quái mạnh dần, để loài hồi máu không làm trận kéo dài mãi. Hệ số trung bình của các loài trong một vùng nên quanh 1.
+Nhịp hiện tại: ô thứ 6 mở trong 5 phút đầu, tái sinh mở (ải 30) khoảng 6 phút, 8 giờ không tái sinh tới khoảng ải 170 với 25 lượt quay.
 
 ## Đưa lên mạng
 

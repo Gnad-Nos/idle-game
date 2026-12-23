@@ -4,10 +4,14 @@ const html = require('fs').readFileSync(__dirname + '/index.html', 'utf8');
 const core = html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
 const G = new Function(core + `return {newGame, advance, rebirth, essenceGain, buy, step, OFFLINE_CAP, PETS, restore, pack, ahead, pull, place, autoTeam,
   openSlots, heroStats, teamStats, makeItem, stash, sell, equip, unequip, autoEquip, equipBest, score, price, SLOTS, RARITY, AFFIX, BAG, TEAM, NAMES, RACES, SLOT_LV,
-  STAR_MAX, PITY_EPIC, PITY_LEGEND, tierOf, raceOf, changed};`)();
+  STAR_MAX, PITY_EPIC, PITY_LEGEND, tierOf, raceOf, changed, MONSTERS, ZONES, zoneOf};`)();
 
 let seed = 1;
-const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const rng = () => { // mulberry32: cho kết quả giống nhau mỗi lần chạy
+  let t = seed = (seed + 0x6D2B79F5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 const at = o => Object.assign(G.newGame(), o);
 const wire = x => JSON.parse(JSON.stringify(x));
 
@@ -65,6 +69,18 @@ for (let race = 0; race < G.RACES.length; race++) { // chủng tộc nào cũng 
   const s = G.newGame(); s.heroes[race * 4] = 1; s.team[0] = race * 4; s.b.hp[0] = 0.5;
   const used = []; for (let i = 0; i < 40; i++) G.step(s, 0.1, rng, (t, d) => t === 'skill' && used.push(d.race));
   assert(used.includes(race), G.RACES[race].skill);
+}
+// ---- quái ----
+{
+  const seen = {}, count = {elite: 0, boss: 0}, s = at({autoRe: true}); G.pull(s, 5, rng); let e = null, chest = 0, flee = 0, back = 0;
+  for (let i = 0; i < 8 * 36000; i++) {
+    G.step(s, 0.1, rng, t => { chest += t === 'chest'; flee += t === 'flee'; back += t === 'revive'; });
+    if (s.b.enemy && s.b.enemy !== e) { e = s.b.enemy; seen[e.kind] = (seen[e.kind] || 0) + 1; count.elite += e.elite; count.boss += e.boss; assert(e.boss ? e.kind === G.zoneOf(s.stage).boss : e.kind === 'chest' || G.zoneOf(s.stage).kinds.includes(e.kind)); }
+    assert(!e || e.t < 200, 'trận nào cũng phải kết thúc: ' + e?.kind);
+  }
+  console.log('quái sống qua một bước trong 8h (không tính con chết ngay):', JSON.stringify({...seen, ...count, chest, flee, back}));
+  for (const k in G.MONSTERS) assert(seen[k], 'phải gặp ' + k);
+  assert(count.elite && chest && back);
 }
 // ---- trang bị ----
 {
