@@ -19,7 +19,9 @@ const LOGIN_ERRORS = {
 const hasSession = () => { try { return localStorage.getItem(AUTH_KEY) !== null; } catch { return false; } };
 
 function paint(msg, ...args) { // msg là câu tiếng Việt, dịch ở đây
-  $('account').textContent = user ? '☁️ ' + user.email.split('@')[0] : T('👤 Đăng nhập');
+  const label = user ? user.email.split('@')[0] : T('Đăng nhập');
+  $('account').innerHTML = icon(user ? 'cloud' : 'user') + '<span></span>';
+  $('account').lastChild.textContent = label; $('account').setAttribute('aria-label', label);
   $('loginform').hidden = !!user; $('signedin').hidden = !user;
   $('email').textContent = user?.email ?? '';
   if (msg !== undefined) $('accountmsg').textContent = T(msg, ...args);
@@ -80,7 +82,7 @@ async function logout() {
   await syncing;
   // Máy dùng chung: chỉ xóa ván trên máy khi chắc chắn đã lưu lên tài khoản.
   const saved = await sync();
-  if (!saved && !confirm(T('Chưa lưu được ván mới nhất lên tài khoản. Vẫn đăng xuất? Ván sẽ được giữ trên máy này.'))) return;
+  if (!saved && !await ask(T('Chưa lưu được ván mới nhất lên tài khoản. Vẫn đăng xuất? Ván sẽ được giữ trên máy này.'), T('Đăng xuất'))) return;
   user = null;
   await sb.auth.signOut({scope: 'local'});
   if (saved) { S = newGame(); last = Date.now(); owner = null; save(); render(); }
