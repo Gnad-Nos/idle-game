@@ -1,4 +1,4 @@
-// Đăng nhập bằng email và lưu ván chơi theo tài khoản, trên dự án Supabase riêng của game.
+// Đăng nhập bằng Google hoặc email và lưu ván chơi theo tài khoản, trên dự án Supabase riêng của game.
 // Thiếu một trong hai giá trị thì nút đăng nhập ẩn đi. Cả hai được phép công khai: quyền do luật trong supabase/schema.sql quyết định.
 // KHÔNG BAO GIỜ dán khóa "secret" / "service_role" vào đây, repo này ai cũng đọc được.
 const SUPABASE_URL = 'https://woeajaanylbrgebydxlv.supabase.co';
@@ -31,7 +31,7 @@ async function client() {
   await new Promise((ok, fail) => { // chỉ tải thư viện khi cần đăng nhập
     document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/supabase.js', onload: ok, onerror: fail}));
   });
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {storageKey: AUTH_KEY}});
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {storageKey: AUTH_KEY, flowType: 'pkce'}});
   // Tab khác đăng xuất hay đổi người thì tab này ngừng lưu ngay.
   sb.auth.onAuthStateChange((_, session) => { if (user && session?.user.id !== user.id) { user = null; paint('Bạn đã đăng xuất.'); } });
   return sb;
@@ -67,6 +67,23 @@ async function resume() {
 }
 const tryResume = () => resume().catch(() => paint('Chưa kết nối được tài khoản. Ván vẫn lưu trên máy này.'));
 
+// Nút Google chỉ hiện khi dự án Supabase đã bật Google, để không dẫn người chơi vào trang báo lỗi.
+async function offerGoogle() {
+  if (user || !$('viagoogle').hidden) return;
+  const on = await fetch(SUPABASE_URL + '/auth/v1/settings', {headers: {apikey: SUPABASE_KEY}}).then(r => r.json()).then(d => d.external.google === true).catch(() => false);
+  $('viagoogle').hidden = !on; $('login').classList.toggle('alt', on);
+}
+async function loginGoogle() {
+  save(); paint('Đang mở trang Google…'); // Google mở ngay trong tab này rồi quay lại; địa chỉ quay về phải có trong Redirect URLs của Supabase
+  const {error} = await client().then(c => c.auth.signInWithOAuth({provider: 'google', options: {redirectTo: new URL('.', location.href).href}})).catch(error => ({error}));
+  if (error) paint('Không kết nối được máy chủ đăng nhập. Hãy thử lại sau.');
+}
+async function backFromGoogle() {
+  await tryResume();
+  history.replaceState(null, '', location.pathname); // bỏ mã đăng nhập hoặc lỗi khỏi thanh địa chỉ
+  if (!user) { paint('Chưa đăng nhập được bằng Google. Hãy thử lại.'); offerGoogle(); $('accountbox').showModal(); }
+}
+
 async function login(e) {
   e.preventDefault();
   const signup = e.submitter?.id === 'signup', btns = $('loginform').querySelectorAll('button');
@@ -94,11 +111,13 @@ function initAccount() {
   $('account').hidden = !SUPABASE_URL || !SUPABASE_KEY;
   if ($('account').hidden) return;
   paint('');
-  $('account').onclick = () => { paint(user ? undefined : ''); $('accountbox').showModal(); };
+  $('account').onclick = () => { paint(user ? undefined : ''); offerGoogle(); $('accountbox').showModal(); };
   $('loginform').onsubmit = login;
+  $('google').onclick = loginGoogle;
   $('logout').onclick = logout;
   const check = () => { if (user) sync(); else if (hasSession()) tryResume(); };
   setInterval(check, 60e3);
   document.addEventListener('visibilitychange', check);
-  if (hasSession()) return Promise.race([tryResume(), new Promise(ok => setTimeout(ok, 4000))]);
+  const back = /[?&](code|error)=/.test(location.search);
+  if (back || hasSession()) return Promise.race([back ? backFromGoogle() : tryResume(), new Promise(ok => setTimeout(ok, 4000))]);
 }

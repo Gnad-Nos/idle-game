@@ -65,6 +65,7 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 - `account.js`: đăng nhập và lưu ván theo tài khoản. Hỏng hoặc mất mạng thì game vẫn chạy và lưu trên máy.
 - `vendor/supabase.js`: thư viện Supabase, chép từ repo `hsk`, chỉ tải khi cần đăng nhập.
 - `supabase/schema.sql`: bảng `game_saves` và luật truy cập. Đổi luật thì chạy trên Supabase và sửa file này cho khớp; push không tự cập nhật.
+- `privacy.html`: trang quyền riêng tư (Việt và Anh), Google bắt phải có thì mới cho mở đăng nhập công khai. Đổi thứ gì game lưu về người chơi thì sửa trang này cho đúng.
 - `test.js`: kiểm tra luật, bảng dịch và giả lập nhiều giờ chơi. Chạy `node test.js`, phải in `OK`. Không kiểm tra giao diện: sửa giao diện thì mở trình duyệt xem ở 1440x900, 1280x720, 1024x700, 1920x1080, 375x812, 360x740 và thử cả tiếng Anh. Thử ở `http://thu.localhost:8765/` để không đụng ván thật ở `localhost:8765`.
 
 ## Quy ước quan trọng
@@ -120,6 +121,7 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 ## Tài khoản
 
 - Game có **dự án Supabase riêng**, không dính tới dự án `hsk`: tài khoản, dữ liệu và cài đặt đều tách. Địa chỉ và khóa publishable điền ở đầu `account.js`; để trống thì nút đăng nhập ẩn đi.
+- Đăng nhập bằng **Google** hoặc bằng email và mật khẩu. Nút Google tự hiện khi dự án Supabase đã bật Google (`offerGoogle()` hỏi `/auth/v1/settings`). Đăng nhập xong Google đưa về đúng địa chỉ đang chơi: thêm địa chỉ mới thì phải thêm vào Supabase > Authentication > URL Configuration > Redirect URLs, có dấu `/` ở cuối. Client secret của Google chỉ dán vào Supabase, không để trong repo.
 - Ai cũng tự tạo tài khoản bằng email và mật khẩu, không cần mời. Dự án phải để **Confirm email tắt** (Authentication > Sign In / Providers > Email), mật khẩu tối thiểu 8 ký tự. Đừng tắt mục này bên dự án `hsk`: danh sách mời ở đó dựa vào nó.
 - Vì không xác nhận email nên ai cũng đăng ký được bằng email của người khác: đừng dùng email để cấp quyền gì. Quên mật khẩu chưa tự lấy lại được, muốn có thì phải nối dịch vụ gửi email (SMTP) vào Supabase.
 - Web HSK cùng địa chỉ `gnad-nos.github.io` nên chung localStorage. Phiên đăng nhập của game dùng khóa riêng `cao-giu-den-auth`, đừng đổi về tên mặc định `sb-…-auth-token` vì web HSK tự tìm khóa dạng đó.
