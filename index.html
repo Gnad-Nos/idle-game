@@ -106,7 +106,7 @@ p{margin:8px 0}
 <div class="left">
   <section class="card scene">
     <div class="row head"><b id="stage"></b><small id="mode"></small></div>
-    <canvas id="cv" width="560" height="300" aria-label="Đội hình đang đánh quái"></canvas>
+    <canvas id="cv" width="1120" height="600" aria-label="Đội hình đang đánh quái"></canvas>
     <div class="bar" title="Kinh nghiệm"><i id="xp"></i></div>
     <small id="lv"></small>
   </section>
@@ -576,6 +576,7 @@ function restore(d) {
 }
 </script>
 
+<script src="sprites.js"></script>
 <script src="lang.js"></script>
 <script src="account.js"></script>
 <script>
@@ -594,57 +595,29 @@ $('lang').value = LANG;
 $('lang').onchange = e => { localStorage.setItem(LANG_KEY, e.target.value); location.reload(); }; // pagehide tự lưu ván
 // ---- vẽ ----
 const cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let c = cv.getContext('2d'); // portrait() mượn biến này để vẽ lên khung khác
+let c = cv.getContext('2d'); // pixelArt() mượn biến này để vẽ lên khung khác
+c.scale(2, 2); c.imageSmoothingEnabled = false; // cảnh vẽ theo tọa độ 560x300, khung gấp đôi cho nét
 const oval = (x, y, rx, ry, col, rot = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); };
 const tri = (col, ...p) => { c.fillStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.fill(); };
 const line = (col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
-const TCOL = ['#9aa0b8', '#4f9dff', '#b56bff', '#ffb340'];
 // Hàng trước là ô 1 và 6, sát quái nhất.
 const POS = Array.from({length: TEAM}, (_, i) => [268 - (i % 5) * 50 - (i > 4 ? 24 : 0), i > 4 ? 274 : 226]);
-// Gốc tọa độ là chỗ hai chân, mặt quay sang phải. arm 0..1 là độ vung vũ khí.
-function drawHero(id, x, y, k = 1, arm = 0, t = 0) {
-  const race = raceOf(id), tier = tierOf(id), cape = TCOL[tier];
-  c.save(); c.translate(x, y); c.scale(k, k);
-  const bob = Math.sin(t * 3 + id) * 1.2;
-  if (race !== 5) { line('#2a2038', 5, -5, -8, -5, -1); line('#2a2038', 5, 5, -8, 5, -1); }
-  c.translate(0, bob);
-  const weapon = f => { c.save(); c.translate(9, -17); c.rotate(-0.5 + arm * 1.3); f(); c.restore(); };
-  if (race === 0) {
-    tri(cape, -4, -27, -17, -5, 3, -6); oval(0, -16, 9, 11, '#5470b8'); oval(1, -33, 9, 9, '#f2c9a0');
-    c.fillStyle = '#4b2e22'; c.beginPath(); c.arc(0, -35, 10, Math.PI * 0.95, Math.PI * 1.9); c.fill();
-    weapon(() => { line('#dfe6f5', 3.5, 0, 0, 0, -22); line('#c99a3c', 3, -4, -2, 4, -2); });
-  } else if (race === 1) {
-    tri(cape, -4, -27, -16, -4, 2, -6); oval(0, -16, 7.5, 11, '#4f9b6a'); tri('#f7dcc0', -4, -36, -17, -43, -3, -30); oval(1, -33, 8, 9, '#f7dcc0');
-    c.fillStyle = '#efe08a'; c.beginPath(); c.arc(0, -35, 9, Math.PI * 0.85, Math.PI * 1.9); c.fill();
-    c.strokeStyle = '#a8703c'; c.lineWidth = 2.5; c.beginPath(); c.arc(8, -17, 12, -1.2, 1.2); c.stroke();
-    line('#fff8', 1, 12.3, -28, 12.3 - arm * 9, -17, 12.3, -6);
-  } else if (race === 2) {
-    tri(cape, -5, -22, -18, -3, 3, -5); oval(0, -13, 12, 11, '#8a5a3c'); oval(1, -27, 9, 8, '#e9b48c'); oval(3, -20, 8, 8, '#c4552d');
-    c.fillStyle = '#aab3c8'; c.beginPath(); c.arc(1, -29, 10, Math.PI, 0); c.fill(); tri('#e8e0c8', -8, -30, -14, -40, -5, -34); tri('#e8e0c8', 9, -30, 15, -40, 6, -34);
-    weapon(() => { line('#7a5a3a', 3, 0, 4, 0, -17); c.fillStyle = '#c3cbe0'; c.fillRect(-7, -24, 14, 9); });
-  } else if (race === 3) {
-    tri(cape, -6, -30, -20, -5, 2, -6); oval(0, -18, 12, 13, '#6b4a3a'); oval(9, -22, 5, 5, '#6fa04c'); oval(2, -36, 10, 9, '#7fb458');
-    tri('#fff', 3, -30, 5, -36, 7, -30); tri('#fff', 8, -31, 10, -36, 11, -31); tri('#7fb458', -6, -38, -15, -42, -6, -33); line('#22301a', 3, -3, -45, 4, -45);
-    weapon(() => { line('#6b4a2c', 3.5, 0, 5, 0, -23); tri('#c9cfdd', 0, -26, 13, -30, 13, -12); });
-  } else if (race === 4) {
-    line('#b8432f', 6, -6, -10, -17, -6, -23, -12); tri(cape, -4, -28, -16, -6, 3, -7); oval(0, -17, 10, 12, '#c9503a'); oval(2, -14, 6, 8, '#f0b070');
-    tri('#f3e3bd', -4, -39, -13, -51, 0, -41); tri('#f3e3bd', 3, -41, 1, -53, 8, -39); oval(1, -34, 9, 9, '#d9604a'); oval(9, -31, 6, 5, '#d9604a');
-    weapon(() => { line('#8a6a45', 3, 0, 10, 0, -26); tri('#ffd479', -4, -24, 0, -36, 4, -24); });
-  } else {
-    c.globalAlpha *= 0.9; oval(0, -20, 17, 21, cape + '55');
-    c.fillStyle = '#8fe3e8'; c.beginPath(); c.moveTo(-10, -22); c.quadraticCurveTo(-9, -4, -16 + Math.sin(t * 4) * 3, 0); c.quadraticCurveTo(2, -4, 10, -22); c.fill();
-    oval(0, -28, 11, 11, '#b9f3f2'); tri('#b9f3f2', -7, -34, 0, -50, 7, -34); oval(14, -20 - arm * 8, 4, 4, '#fff6b8');
-  }
-  const ey = [-33, -33, -28, -37, -35, -28][race];
-  oval(race === 5 ? 2 : 3, ey, 1.5, 2, '#1b1020'); oval(race === 5 ? 8 : 8, ey, 1.5, 2, '#1b1020');
-  c.restore();
-}
 function portrait(id) {
-  const k = document.createElement('canvas'), main = c;
-  k.width = k.height = 112; c = k.getContext('2d');
-  c.scale(2, 2); drawHero(id, 27, 54, 0.98);
-  c = main;
+  const k = document.createElement('canvas'), x = k.getContext('2d');
+  k.width = k.height = 112; x.imageSmoothingEnabled = false;
+  x.drawImage(heroSprite(id), 4, 3, 56, 56, 0, 0, 112, 112);
   return k.toDataURL();
+}
+// Vẽ bằng nét trơn vào khung w x h (gốc ở giữa cạnh dưới, chừa 6) rồi biến thành pixel. Chỉ vẽ lại khi key đổi.
+const arts = {};
+function pixelArt(name, key, w, h, paint) {
+  const a = arts[name] ??= {k: document.createElement('canvas')};
+  if (a.key !== key) {
+    const main = c;
+    a.key = key; a.k.width = w; a.k.height = h; c = a.k.getContext('2d', {willReadFrequently: true});
+    c.translate(w / 2, h - 6); paint(); pixelate(a.k); c = main;
+  }
+  return a.k;
 }
 function drawPet(px, py) {
   const col = PETS[S.pet].col;
@@ -678,7 +651,7 @@ function drawMonster(kind, t) {
     line('#6f778c', 8, 24, -30, 40, -42 + bob); legs('#5d6579', [-16, -8, 12, 20]); oval(4, -26, 26, 14, '#7f889e'); oval(-20, -38 + bob / 2, 14, 12, '#8f98ae'); oval(-32, -34 + bob / 2, 9, 6, '#a7afc2'); oval(-40, -36 + bob / 2, 2.5, 2.5, '#1b1020');
     tri('#8f98ae', -24, -46, -21, -61, -13, -47); tri('#6f778c', -16, -47, -10, -60, -7, -44); oval(-24, -41 + bob / 2, 2.4, 3, '#ffd34d'); tri('#fff', -33, -30, -31, -24, -29, -30);
   } else if (kind === 'spider') {
-    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const w = Math.sin(t * 6 + i * 1.7) * 3; line('#8a6aa8', 3.5, d * 8, -22, d * (22 + i * 5), -44 + i * 8 + w, d * (30 + i * 4), -1); }
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const w = Math.sin(t * 6 + i * 1.7) * 3; line('#8a6aa8', 2.4, d * 8, -22, d * (15 + i * 8), -46 + i * 8 + w, d * (17 + i * 9), -1); }
     oval(12, -27, 20, 17, '#6a4c86'); tri('#ff6b81', 8, -38, 16, -38, 12, -28); tri('#ff6b81', 8, -18, 16, -18, 12, -28); oval(-12, -22, 13, 11, '#7d5b9c');
     for (const [x, y] of [[-20, -26], [-14, -27], [-19, -20], [-13, -20]]) oval(x, y, 2.2, 2.2, '#ff9aa8');
   } else if (kind === 'bones') {
@@ -694,7 +667,8 @@ function drawMonster(kind, t) {
 }
 const hpBar = (x, y, w, v, col) => { c.fillStyle = '#000a'; c.fillRect(x - w / 2, y, w, 5); c.fillStyle = col; c.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, v)), 5); };
 function draw(ms) {
-  const t = calm ? 0 : ms / 1000, zone = Math.floor((S.stage - 1) / 10), b = S.b;
+  const t = calm ? 0 : ms / 1000, tick10 = Math.floor(t * 10) / 10, // hình pixel đổi 10 khung mỗi giây
+     zone = Math.floor((S.stage - 1) / 10), b = S.b;
   const hue = (232 + zone * 47) % 360; // mỗi 10 ải đổi một vùng trời
   const sky = c.createLinearGradient(0, 0, 0, 300);
   sky.addColorStop(0, `hsl(${hue} 45% 12%)`); sky.addColorStop(1, `hsl(${hue + 30} 40% 30%)`);
@@ -719,9 +693,11 @@ function draw(ms) {
     const m = MONSTERS[e.kind], k = e.boss ? 1.75 : e.elite ? 1.25 : 1, x = 440, top = 262 - 78 * k;
     if (e.elite || e.boss) { c.globalAlpha = 0.35 + 0.15 * Math.sin(t * 4); oval(x, 262 - 32 * k, 46 * k, 42 * k, e.boss ? '#ff4d5e' : '#ffb340'); c.globalAlpha = 1; }
     oval(x, 262, 32 * k, 6, '#0006');
-    c.save(); c.translate(x, 262); c.scale(k, k); drawMonster(e.kind, t);
+    const w = Math.ceil(100 * k), h = Math.ceil(90 * k) + 6;
+    c.drawImage(pixelArt('enemy', [e.kind, k, tick10].join(), w, h, () => {
+    c.scale(k, k); drawMonster(e.kind, tick10);
     if (e.boss) { c.fillStyle = '#ffd479'; c.beginPath(); c.moveTo(-13, -66); [[-15, -80], [-6, -72], [0, -83], [6, -72], [15, -80], [13, -66]].forEach(q => c.lineTo(...q)); c.fill(); }
-    c.restore();
+    }), Math.round(x - w / 2), 262 - h + 6);
     if (b.burnT > 0) for (let i = 0; i < 5; i++) oval(x - 24 * k + i * 12 * k, 258 - ((t * 60 + i * 17) % (45 * k)), 4, 7, i % 2 ? '#ffb340cc' : '#ff6a3dcc');
     hpBar(x, top - 14, e.boss ? 120 : 80, e.hp / e.max, '#ff7b8a');
     c.textAlign = 'center'; c.strokeStyle = '#000a'; c.lineWidth = 3; c.lineJoin = 'round';
@@ -735,14 +711,14 @@ function draw(ms) {
     if (id < 0) continue;
     oval(x, y, 15, 4, '#0006');
     c.globalAlpha = up ? (flash[i] > 0.6 ? 0.6 : 1) : 0.3;
-    drawHero(id, x + swing[i] * 8, y, 1, swing[i], t);
+    c.drawImage(heroSprite(id, Math.floor(t * 2 + i * 0.4) % 2, up ? swing[i] : 0), Math.round(x + swing[i] * 8) - FOOT_X, y - FOOT_Y);
     c.globalAlpha = 1;
     if (up) hpBar(x, y - 58, 30, b.hp[i], '#7fe0a0');
-    if (b.shield > 0) { c.strokeStyle = '#9fd4ff88'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - 22, 19, 29, 0, 0, 7); c.stroke(); }
+    if (b.shield > 0) { c.strokeStyle = '#9fd4ff88'; c.lineWidth = 2; c.beginPath(); c.ellipse(x + 2, y - 25, 24, 31, 0, 0, 7); c.stroke(); }
     if (b.rally > 0 && up) tri('#ffd479', x - 5, y - 61, x, y - 68, x + 5, y - 61);
     swing[i] *= 0.85; flash[i] *= 0.9;
   }
-  if (S.pet) drawPet(312, 284 + Math.sin(t * 3 + 1) * 2);
+  if (S.pet) c.drawImage(pixelArt('pet', S.pet + tick10, 60, 60, () => drawPet(-2, -12 + Math.sin(tick10 * 3 + 1) * 2)), 284, 244);
 
   for (let i = 0; i < 14; i++)
     oval((i * 131 + t * 9 * (1 + i % 3)) % 560, 160 + (i * 53) % 110 + Math.sin(t + i) * 10, 2, 2, `rgba(255,235,140,${0.4 + 0.4 * Math.sin(t * 2 + i)})`);

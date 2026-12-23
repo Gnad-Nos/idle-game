@@ -24,7 +24,7 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 ## Trong game có gì
 
 - **Đội hình** tối đa 10 ô: mở sẵn 5, còn lại mở theo cấp cao nhất từng đạt (`SLOT_LV`). Tự đánh, tự tung kỹ năng.
-- **6 chủng tộc** (`RACES`): chỉ số gốc và một kỹ năng riêng (`cast()`). Mỗi chủng tộc có 4 nhân vật theo 4 phẩm, tên ở `NAMES`, hình vẽ bằng code trong `drawHero()`.
+- **6 chủng tộc** (`RACES`): chỉ số gốc và một kỹ năng riêng (`cast()`). Mỗi chủng tộc có 4 nhân vật theo 4 phẩm, tên ở `NAMES`, ngoại hình ở `LOOKS` trong `sprites.js`.
 - **Quay thưởng** (`pull()`) bằng ngọc kiếm trong game, không có tiền thật. Tỉ lệ `TRATE` hiện công khai; chắc chắn Sử thi sau 10 lượt, Huyền thoại sau 60. Trùng thì lên sao.
 - **Trang bị** 6 vị trí (`SLOTS`), 6 phẩm màu (`RARITY`), dòng phụ ngẫu nhiên (`AFFIX`). Gắn với **ô đội hình**, không gắn với nhân vật. Túi 40 món, đầy thì tự bán món rẻ nhất.
 - **Quái** (`MONSTERS`): 10 loài, mỗi loài có hệ số máu, công, nhịp đánh và có thể có cách đánh riêng (`trait`, xử lý trong `step()`), hình ở `drawMonster()`. **Vùng** (`ZONES`): mỗi 10 ải một vùng, 7 vùng rồi lặp lại, mỗi vùng 3 loài và một trùm riêng. Quái thường có 6% là tinh anh (★), 2% là Rương chạy.
@@ -35,6 +35,7 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 - `index.html`: luật chơi và giao diện, không build.
   - `<script id="core">`: luật chơi thuần, **không đụng DOM**. `test.js` tách riêng khối này ra để chạy.
   - `<script>` thứ hai: lưu/tải, giao diện (`render`), vẽ canvas (`draw`).
+- `sprites.js`: nhân vật pixel dựng bằng code, không có file ảnh. `LOOKS` là tóc, màu, mũ, vũ khí của từng người; `heroGrid()` dựng lưới màu (không đụng DOM), `heroSprite()` nhớ kết quả theo nhịp thở và độ vung tay. `pixelate()` biến quái và thú (`drawMonster()`, `drawPet()` vẽ nét trơn) thành pixel cho cùng kiểu. Cảnh vẽ theo tọa độ 560x300 trên khung 1120x600.
 - `lang.js`: bảng dịch `WORDS`, chọn tiếng `LANG`, hàm `T()`. Phải tải trước `account.js` và giao diện.
 - `account.js`: đăng nhập và lưu ván theo tài khoản. Hỏng hoặc mất mạng thì game vẫn chạy và lưu trên máy.
 - `vendor/supabase.js`: thư viện Supabase, chép từ repo `hsk`, chỉ tải khi cần đăng nhập.

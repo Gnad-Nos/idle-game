@@ -162,4 +162,14 @@ assert.strictEqual(G.rebirth(at({era: 2, best: 100})).era, 2);
   assert(lang({}).T('Cấp {0}', 5) === 'Lv 5' && lang({}).T('không có') === 'không có');
   console.log(`ngôn ngữ: ${Object.keys(WORDS).length} câu × ${cols + 1} tiếng`);
 }
+// sprites.js: đủ 24 nhân vật, mỗi người một hình khác nhau, màu hợp lệ, vung hết tay không bị cắt ở mép
+{
+  const {heroGrid, LOOKS, SW, SH} = new Function(require('fs').readFileSync(__dirname + '/sprites.js', 'utf8') + ';return {heroGrid, LOOKS, SW, SH}')();
+  assert.equal(LOOKS.length, 24);
+  assert.equal(new Set(LOOKS.map((_, i) => heroGrid(i).join())).size, 24);
+  for (let id = 0; id < 24; id++) for (const [bob, arm] of [[0, 0], [1, 1]]) heroGrid(id, bob, arm).slice(0, SW * SH).forEach((col, i) => {
+    assert(col === null || /^#[0-9a-f]{6}$/.test(col), `nhân vật ${id}: màu ${col}`);
+    assert(col === null || (i % SW > 0 && i % SW < SW - 1 && i >= SW), `nhân vật ${id} chạm mép khung`);
+  });
+}
 console.log('OK');
