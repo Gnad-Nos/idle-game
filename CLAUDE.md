@@ -135,7 +135,7 @@ Nhịp hiện tại: ô thứ 6 mở trong 5 phút đầu, tái sinh mở (ải 
 
 `build.sh` gom đúng các file người chơi cần vào `dist/` (không đưa ghi chú, test, schema lên). Thêm file mới cho game thì thêm vào `build.sh`.
 
-Đang chuyển sang Cloudflare Workers, dự án `idle-game`: push lên `main` thì Cloudflare tự chạy `npx wrangler deploy`, cấu hình ở `wrangler.jsonc` (chạy `build.sh` rồi chỉ đưa `dist/` lên). Thử trước, không đưa lên: `npx wrangler deploy --dry-run`. Đừng xóa `wrangler.jsonc`: thiếu nó Cloudflare tự đưa cả repo lên mạng.
+Đang chuyển sang Cloudflare Workers, dự án `idle-game`: push lên `main` thì Cloudflare tự chạy `npx wrangler deploy`, cấu hình ở `wrangler.jsonc` (chạy `build.sh` rồi chỉ đưa `dist/` lên). Thử trước, không đưa lên: `npx wrangler deploy --dry-run`. Đừng xóa `wrangler.jsonc`: thiếu nó Cloudflare tự đưa cả repo lên mạng. Nhánh khác `main` thì Cloudflare chạy `npx wrangler preview` để dựng trang xem trước riêng, lệnh này cần mục `previews` trong `wrangler.jsonc`.
 
 GitHub Pages phát từ nhánh `main`, thư mục gốc. Push lên `main` là trang tự cập nhật sau khoảng một phút.
 

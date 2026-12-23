@@ -3,5 +3,6 @@
   "name": "idle-game",
   "compatibility_date": "2026-12-01",
   "build": {"command": "sh build.sh"},
-  "assets": {"directory": "./dist"}
+  "assets": {"directory": "./dist"},
+  "previews": {} // nhánh khác main: Cloudflare chạy "wrangler preview", thiếu mục này thì báo lỗi
 }
