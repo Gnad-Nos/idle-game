@@ -84,6 +84,8 @@ Nhịp hiện tại: ô thứ 6 mở trong 5 phút đầu, tái sinh mở (ải 
 
 ## Đưa lên mạng
 
+`build.sh` gom đúng các file người chơi cần vào `dist/` (không đưa ghi chú, test, schema lên). Thêm file mới cho game thì thêm vào `build.sh`. Đang chuyển sang Cloudflare Pages: Build command `sh build.sh`, Build output directory `dist`.
+
 GitHub Pages phát từ nhánh `main`, thư mục gốc. Push lên `main` là trang tự cập nhật sau khoảng một phút.
 
 ## Ý tưởng chưa làm

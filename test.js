@@ -203,4 +203,10 @@ assert.strictEqual(G.rebirth(at({era: 2, best: 100})).era, 2);
   SCENES.forEach((_, z) => { n = 0; for (const t of [0, 7.3]) { drawScene(ctx, z, z, t); drawBits(ctx, z, t); } assert(n > 1000); });
   lamp();
 }
+// build.sh: file nào trang cần tải cũng phải được đưa lên mạng
+{
+  const fs = require('fs'), src = f => fs.readFileSync(__dirname + '/' + f, 'utf8'), sh = src('build.sh');
+  const need = [...(html + src('account.js')).matchAll(/src(?:=|: )["']([\w/.-]+\.js)["']/g)].map(m => m[1]);
+  assert(need.length >= 5 && need.every(f => sh.includes(f)), 'build.sh thiếu file: ' + need.filter(f => !sh.includes(f)));
+}
 console.log('OK');
