@@ -13,10 +13,10 @@ For any game-development task, load the `router` skill first and follow the skil
 
 Xong mục nào thì xóa mục đó.
 
-1. **Giao diện mới, tên Nostern và logo đã làm xong, nằm ở nhánh `nostern`, chưa gộp vào `main`.** Máy khác clone xong thì chạy `git switch nostern`. Chủ repo muốn xem trước: chỉ gộp vào `main` và push khi được bảo, vì `main` là bản người chơi thấy.
-2. **Sau khi gộp vào `main` và push:** kiểm tra trang Cloudflare không còn mở được `CLAUDE.md`, `test.js`, `supabase/schema.sql` (lần kiểm tra gần nhất vẫn mở được vì `wrangler.jsonc` chưa lên), và trang GitHub Pages chạy bản mới.
-3. **Chuyển repo sang riêng tư**, theo đúng thứ tự: trang Cloudflare chạy ổn → người chơi đăng nhập ở địa chỉ mới để mang ván sang (localStorage không theo sang địa chỉ khác) → chủ repo đồng ý rõ ràng → mới đổi. Repo riêng tư thì GitHub Pages gói miễn phí ngừng chạy; nhớ sửa link chơi ở đầu file này.
-4. **Chưa kiểm tra:** điện thoại thật, đăng nhập bằng tài khoản thật với giao diện mới.
+1. **Chuyển repo sang riêng tư**, theo đúng thứ tự: trang Cloudflare chạy ổn → người chơi đăng nhập ở địa chỉ mới để mang ván sang (localStorage không theo sang địa chỉ khác) → chủ repo đồng ý rõ ràng → mới đổi. Repo riêng tư thì GitHub Pages gói miễn phí ngừng chạy; nhớ sửa link chơi ở đầu file này.
+2. **Chưa kiểm tra:** điện thoại thật, đăng nhập bằng tài khoản thật với giao diện mới.
+
+Việc mới làm ở nhánh `nostern`, chủ repo xem trước. Chỉ gộp vào `main` và push khi được bảo, vì `main` là bản người chơi thấy.
 
 Lỗi giao diện nhỏ còn lại:
 
