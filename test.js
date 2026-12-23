@@ -128,4 +128,38 @@ assert(G.ahead(at({best: 5}), at({best: 4, lv: 99})) && !G.ahead(at({}), at({}))
 assert(G.ahead(at({essence: 10}), at({best: 300})), 'vừa tái sinh vẫn là ván đi xa hơn');
 assert(G.ahead(at({era: 1}), at({essence: 999})), 'tự xóa thì ván cũ không sống lại');
 assert.strictEqual(G.rebirth(at({era: 2, best: 100})).era, 2);
+// ---- ngôn ngữ: không sót câu nào ----
+{
+  const fs = require('fs'), src = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
+  const lang = (saved, langs = ['fr-FR']) => new Function('localStorage', 'navigator', src('lang.js') + 'return {LANGS, WORDS, LANG, T};')({getItem: k => saved[k] ?? null}, {languages: langs});
+  const {LANGS, WORDS} = lang({}), cols = Object.keys(LANGS).length - 1;
+  const VI = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i, slots = s => (s.match(/\{\d\}/g) ?? []).sort().join();
+  for (const [k, row] of Object.entries(WORDS)) {
+    assert(row.length === cols && row.every(Boolean), 'thiếu bản dịch: ' + k);
+    for (const w of row) assert(slots(w) === slots(k) && !VI.test(w), `bản dịch sai chỗ điền số hoặc còn tiếng Việt: ${k} → ${w}`);
+  }
+  assert.strictEqual((src('lang.js').match(/^  '.*': \[/gm) ?? []).length, Object.keys(WORDS).length, 'lang.js có câu bị lặp');
+  const used = new Set(), use = (s, where) => { used.add(s); assert(s in WORDS, `chưa dịch (${where}): ${s}`); };
+  // chữ có sẵn trong trang
+  const body = html.slice(html.indexOf('<header>'), html.indexOf('<script id="core">'));
+  for (const [, s] of body.matchAll(/>([^<]+)</g)) if (/\p{L}/u.test(s)) use(s.trim(), 'trang'); // bỏ qua biểu tượng
+  for (const [, s] of body.matchAll(/ (?:title|placeholder|aria-label)="([^"]*)"/g)) use(s, 'thuộc tính');
+  // tên trong luật chơi, kể cả tên không dấu như Lan, Orc
+  const D = new Function(core + 'return [UPS, RACES, SLOTS, AFFIX, PETS, MONSTERS, ZONES].flatMap(Object.values).flatMap(o => [o.name, o.skill, o.text, o.label, o.note, o.title]).concat(TIERS, NAMES, RARITY).filter(Boolean);')();
+  for (const s of D) use(s, 'luật chơi');
+  // chữ trong code: chuỗi tiếng Việt phải có bản dịch, và không được nằm trong `mẫu chuỗi`
+  const ui = html.slice(html.lastIndexOf('<script>'));
+  for (const [name, code] of [['giao diện', ui], ['account.js', src('account.js')]]) {
+    const clean = code.replace(/^\s*\/\/.*$|\s\/\/ .*$/gm, '').replace(/new Error\('[^']*'\)/g, '');
+    for (const [, s] of clean.matchAll(/T\('([^']*)'/g)) use(s, name);
+    const rest = clean.replace(/'([^'\n]*)'/g, (_, s) => { if (VI.test(s) || Object.hasOwn(WORDS, s)) use(s, name); return ''; });
+    assert(!VI.test(rest), `${name} còn chữ chưa qua T(): ` + rest.split('\n').find(l => VI.test(l)));
+  }
+  for (const k in WORDS) assert(used.has(k), 'bản dịch thừa: ' + k);
+  // chọn tiếng
+  assert(lang({}).LANG === 'en' && lang({}, ['ko-KR', 'en']).LANG === 'ko' && lang({}, ['zh-TW']).LANG === 'zh');
+  assert(lang({'cao-giu-den': '{}'}, ['en']).LANG === 'vi' && lang({'cao-giu-den': '{}', 'cao-giu-den-lang': 'ja'}).LANG === 'ja' && lang({'cao-giu-den-lang': 'xx'}).LANG === 'en');
+  assert(lang({}).T('Cấp {0}', 5) === 'Lv 5' && lang({}).T('không có') === 'không có');
+  console.log(`ngôn ngữ: ${Object.keys(WORDS).length} câu × ${cols + 1} tiếng`);
+}
 console.log('OK');

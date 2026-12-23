@@ -18,11 +18,11 @@ const LOGIN_ERRORS = {
 };
 const hasSession = () => { try { return localStorage.getItem(AUTH_KEY) !== null; } catch { return false; } };
 
-function paint(msg) {
-  $('account').textContent = user ? '☁️ ' + user.email.split('@')[0] : '👤 Đăng nhập';
+function paint(msg, ...args) { // msg là câu tiếng Việt, dịch ở đây
+  $('account').textContent = user ? '☁️ ' + user.email.split('@')[0] : T('👤 Đăng nhập');
   $('loginform').hidden = !!user; $('signedin').hidden = !user;
   $('email').textContent = user?.email ?? '';
-  if (msg !== undefined) $('accountmsg').textContent = msg;
+  if (msg !== undefined) $('accountmsg').textContent = T(msg, ...args);
 }
 async function client() {
   if (sb) return sb;
@@ -54,7 +54,7 @@ async function doSync() {
   owner = who; save(); render();
   const up = await sb.from('game_saves').upsert({user_id: who, save: saveData()});
   if (up.error) throw up.error;
-  if (user?.id === who) paint('Đã lưu lên tài khoản lúc ' + new Date().toLocaleTimeString('vi', {hour: '2-digit', minute: '2-digit'}) + '.');
+  if (user?.id === who) paint('Đã lưu lên tài khoản lúc {0}.', new Date().toLocaleTimeString(LANG, {hour: '2-digit', minute: '2-digit'}));
   return true;
 }
 async function resume() {
@@ -80,7 +80,7 @@ async function logout() {
   await syncing;
   // Máy dùng chung: chỉ xóa ván trên máy khi chắc chắn đã lưu lên tài khoản.
   const saved = await sync();
-  if (!saved && !confirm('Chưa lưu được ván mới nhất lên tài khoản. Vẫn đăng xuất? Ván sẽ được giữ trên máy này.')) return;
+  if (!saved && !confirm(T('Chưa lưu được ván mới nhất lên tài khoản. Vẫn đăng xuất? Ván sẽ được giữ trên máy này.'))) return;
   user = null;
   await sb.auth.signOut({scope: 'local'});
   if (saved) { S = newGame(); last = Date.now(); owner = null; save(); render(); }

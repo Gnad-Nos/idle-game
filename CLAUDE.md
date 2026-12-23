@@ -1,6 +1,6 @@
 # Đội Giữ Đèn
 
-Game treo máy (idle) chạy trên trình duyệt, giao diện tiếng Việt. Trả lời người dùng bằng tiếng Việt.
+Game treo máy (idle) chạy trên trình duyệt, có tiếng Việt, Anh, Trung giản thể, Hàn, Nhật. Trả lời người dùng bằng tiếng Việt.
 
 - Chơi: https://gnad-nos.github.io/idle-game/
 - Mã nguồn: https://github.com/Gnad-Nos/idle-game
@@ -35,6 +35,7 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 - `index.html`: luật chơi và giao diện, không build.
   - `<script id="core">`: luật chơi thuần, **không đụng DOM**. `test.js` tách riêng khối này ra để chạy.
   - `<script>` thứ hai: lưu/tải, giao diện (`render`), vẽ canvas (`draw`).
+- `lang.js`: bảng dịch `WORDS`, chọn tiếng `LANG`, hàm `T()`. Phải tải trước `account.js` và giao diện.
 - `account.js`: đăng nhập và lưu ván theo tài khoản. Hỏng hoặc mất mạng thì game vẫn chạy và lưu trên máy.
 - `vendor/supabase.js`: thư viện Supabase, chép từ repo `hsk`, chỉ tải khi cần đăng nhập.
 - `supabase/schema.sql`: bảng `game_saves` và luật truy cập. Đổi luật thì chạy trên Supabase và sửa file này cho khớp; push không tự cập nhật.
@@ -51,6 +52,15 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 - Bản lưu `v: 1` là thời nhân vật còn là con cáo; `restore()` tự chuyển sang `v: 2`, bản gốc cất ở khóa `cao-giu-den-v1`. Khóa giữ tên cũ để không mất ván của người chơi.
 - Thêm trường mới vào `newGame()`. Mọi bản lưu (tải lại trang hoặc nhập mã) đều đi qua `restore()`: số và bật/tắt được xử lý tự động, còn đối tượng hoặc chuỗi mới phải thêm kiểm tra ở đó, nếu không sẽ bị mất khi tải lại. Mã có thể do người lạ gửi, đừng ghép dữ liệu chưa kiểm tra vào HTML. Tái sinh giữ mọi trường, trừ những trường liệt kê trong `rebirth()`.
 - `render()` chạy 10 lần mỗi giây: cập nhật HTML qua `set()` để không vẽ lại thứ không đổi.
+
+## Ngôn ngữ
+
+- Câu tiếng Việt trong code là khóa dịch. Chữ nào hiện ra cho người chơi cũng phải qua `T('Cấp {0}', n)`, số điền vào `{0}`, đừng ghép câu bằng `${}`. Mỗi câu một dòng trong `WORDS`, đủ các tiếng. Tên trong core (`RACES`, `NAMES`, `MONSTERS`…) để tiếng Việt, giao diện gọi `T()` khi hiện.
+- Chữ có sẵn trong HTML được dịch một lần lúc mở trang; `paint()` trong `account.js` tự dịch câu nhận vào.
+- Đổi câu tiếng Việt thì phải đổi cả khóa trong `lang.js`. `node test.js` báo câu thiếu, thừa, sai chỗ điền số.
+- Thêm tiếng: thêm vào **cuối** `LANGS` và thêm một cột ở mọi dòng.
+- Tiếng đã chọn nằm ở khóa `cao-giu-den-lang`, theo từng trình duyệt, không theo tài khoản. Chưa chọn thì theo trình duyệt, không có thì tiếng Anh; ai đã có ván từ trước thì giữ tiếng Việt.
+- Tên nhân vật tiếng Anh nên tối đa khoảng 7 chữ, dài hơn dễ bị ngắt dòng trên điện thoại.
 
 ## Tài khoản
 

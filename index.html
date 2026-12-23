@@ -77,11 +77,13 @@ h2{font-size:15px;margin:12px 0 6px}dialog h2{margin-top:0}
 .wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin-bottom:10px}.wear button{min-width:0;padding:4px;background:var(--bg);border:1px solid var(--line);display:grid;justify-items:center;font-size:12px}.wear img{width:36px;height:36px}
 .left{text-align:left}#slotbox,#pullbox{max-width:440px;width:calc(100% - 20px);padding:16px}#slotbox .pick{max-height:210px;overflow:auto;margin-bottom:12px}#pullbody{margin:12px 0}#itembox{width:calc(100% - 20px)}#itembody{margin-bottom:10px}
 select{background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
+select.chip{background:var(--card);border-radius:999px;padding:4px 8px}
+:lang(ko) body{word-break:keep-all}
 p{margin:8px 0}
 @media(max-width:760px){
   body{padding:8px}
   main{grid-template-columns:minmax(0,1fr)}
-  .left{display:contents}
+  main>.left{display:contents}
   .scene{position:sticky;top:0;z-index:1;order:0;padding:8px}
   .logcard{order:2}
   .panel{order:1}
@@ -91,7 +93,7 @@ p{margin:8px 0}
 <body>
 <header>
   <h1>🏮 Đội Giữ Đèn</h1>
-  <div class="chips"><span class="chip" id="lvchip"></span><span class="chip" id="gold"></span><span class="chip" id="gems" title="Ngọc"></span><span class="chip" id="ess" title="Tinh hoa"></span><button class="chip" id="account" hidden>👤 Đăng nhập</button><button class="chip" id="saveopen">💾 Bản lưu</button></div>
+  <div class="chips"><span class="chip" id="lvchip"></span><span class="chip" id="gold"></span><span class="chip" id="gems" title="Ngọc"></span><span class="chip" id="ess" title="Tinh hoa"></span><button class="chip" id="account" hidden>👤 Đăng nhập</button><select class="chip" id="lang" aria-label="Ngôn ngữ"></select><button class="chip" id="saveopen">💾 Bản lưu</button></div>
 </header>
 <main>
 <div class="left">
@@ -567,9 +569,22 @@ function restore(d) {
 }
 </script>
 
+<script src="lang.js"></script>
 <script src="account.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+// ---- ngôn ngữ ---- dịch chữ có sẵn trong trang một lần; đổi tiếng thì lưu rồi tải lại trang
+document.documentElement.lang = LANG === 'zh' ? 'zh-Hans' : LANG;
+document.title = T('Đội Giữ Đèn');
+for (const root of document.querySelectorAll('header,main,dialog')) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const n = w.currentNode, s = n.data.trim(); if (s) n.data = n.data.replace(s, () => T(s)); }
+  for (const e of root.querySelectorAll('[title],[placeholder],[aria-label]'))
+    for (const a of ['title', 'placeholder', 'aria-label']) if (e.hasAttribute(a)) e.setAttribute(a, T(e.getAttribute(a)));
+}
+$('lang').innerHTML = Object.entries(LANGS).map(([k, n]) => `<option value="${k}" lang="${k}">${n}</option>`).join('');
+$('lang').value = LANG;
+$('lang').onchange = e => { localStorage.setItem(LANG_KEY, e.target.value); location.reload(); }; // pagehide tự lưu ván
 // ---- vẽ ----
 const cv = $('cv'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let c = cv.getContext('2d'); // portrait() mượn biến này để vẽ lên khung khác
@@ -704,8 +719,8 @@ function draw(ms) {
     hpBar(x, top - 14, e.boss ? 120 : 80, e.hp / e.max, '#ff7b8a');
     c.textAlign = 'center'; c.strokeStyle = '#000a'; c.lineWidth = 3; c.lineJoin = 'round';
     const label = (s, y, font, col) => { c.font = font; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); };
-    label(e.boss ? zoneOf(S.stage).title : (e.elite ? '★ ' : '') + m.name, top - 31, 'bold 14px system-ui', e.boss ? '#ff9aaa' : e.elite ? '#ffc15e' : '#fff');
-    if (m.note) label(e.t > 30 ? 'nổi điên!' : m.note, top - 18, '11px system-ui', '#d5d8f2');
+    label(e.boss ? T(zoneOf(S.stage).title) : (e.elite ? '★ ' : '') + T(m.name), top - 31, 'bold 14px system-ui', e.boss ? '#ff9aaa' : e.elite ? '#ffc15e' : '#fff');
+    if (m.note) label(T(e.t > 30 ? 'nổi điên!' : m.note), top - 18, '11px system-ui', '#d5d8f2');
   }
   // đội hình: hàng sau vẽ trước
   for (let i = 0; i < TEAM; i++) {
@@ -746,32 +761,32 @@ function log(html) {
   p.innerHTML = html; $('log').prepend(p);
   while ($('log').children.length > 4) $('log').lastChild.remove();
 }
-const itemName = it => `<span class="r${it.rar}">${SLOTS[it.sl].name} ${RARITY[it.rar]}</span>`;
-const heroName = id => `<span class="t${tierOf(id)}">${NAMES[id]}</span>`;
+const itemName = it => `<span class="r${it.rar}">${T('{0} {1}', T(SLOTS[it.sl].name), T(RARITY[it.rar]))}</span>`;
+const heroName = id => `<span class="t${tierOf(id)}">${T(NAMES[id])}</span>`;
 function onEvent(type, d) {
   if (type === 'hit') {
     if (d.i >= 0) swing[d.i] = 1;
     fx.push({x: 385 + Math.random() * 110, y: 215 + Math.random() * 45, t: 1, s: fmt(d.dmg), c: d.i < 0 ? '#9fe8ff' : d.crit ? '#ffc15e' : '#fff', z: d.crit ? 17 : 12});
   }
   if (type === 'hurt') { flash[d.i] = 1; fx.push({x: POS[d.i][0], y: POS[d.i][1] - 48, t: 1, s: '-' + fmt(d.dmg), c: '#ff8a8a', z: 11}); }
-  if (type === 'skill') fx.push({x: POS[d.i][0], y: POS[d.i][1] - 58, t: 1.3, s: RACES[d.race].skill, c: '#ffd479', z: 13});
-  if (type === 'rebirth') log(`🔥 Tái sinh! Tinh hoa: ${fmt(d)}`);
-  if (type === 'pet') log(`🐾 ${PETS[d].name} ${S.pets[d] > 1 ? `lên cấp ${S.pets[d]}` : 'nhập đội'}!`);
-  if (type === 'slot') log(`🔓 Mở ô đội hình thứ ${d}`);
-  if (type === 'gems' && d > 1) log(`💎 Hạ trùm, nhận ${d} ngọc`);
-  if (type === 'drop' && d.it.rar >= 2) log(`${SLOT_ICO[d.it.sl]} Rớt ${itemName(d.it)}${d.at >= 0 ? `, ${NAMES[S.team[d.at]]} mặc luôn` : ''}`);
-  if (type === 'chest') log('🎁 Hạ Rương chạy: thêm vàng, đồ và 3 ngọc!');
-  if (type === 'flee') log('💨 Rương chạy trốn mất rồi.');
-  if (type === 'revive') fx.push({x: 440, y: 205, t: 1.3, s: 'Sống lại!', c: '#d8f5c0', z: 14});
-  if (type === 'lose') log(`Đội bị đánh bật, lùi về ải ${d} cày thêm.`);
-  if (type === 'stage' && isBoss(d)) log(`⚠️ Ải ${d}: ${zoneOf(d).title} xuất hiện`);
-  if (type === 'stage' && d % 10 === 1) log(`🗺️ Tới ${zoneOf(d).name}`);
+  if (type === 'skill') fx.push({x: POS[d.i][0], y: POS[d.i][1] - 58, t: 1.3, s: T(RACES[d.race].skill), c: '#ffd479', z: 13});
+  if (type === 'rebirth') log(T('🔥 Tái sinh! Tinh hoa: {0}', fmt(d)));
+  if (type === 'pet') log(T(S.pets[d] > 1 ? '🐾 {0} lên cấp {1}!' : '🐾 {0} nhập đội!', T(PETS[d].name), S.pets[d]));
+  if (type === 'slot') log(T('🔓 Mở ô đội hình thứ {0}', d));
+  if (type === 'gems' && d > 1) log(T('💎 Hạ trùm, nhận {0} ngọc', d));
+  if (type === 'drop' && d.it.rar >= 2) log(`${SLOT_ICO[d.it.sl]} ${T(d.at >= 0 ? 'Rớt {0}, {1} mặc luôn' : 'Rớt {0}', itemName(d.it), T(NAMES[S.team[d.at]] ?? ''))}`);
+  if (type === 'chest') log(T('🎁 Hạ Rương chạy: thêm vàng, đồ và 3 ngọc!'));
+  if (type === 'flee') log(T('💨 Rương chạy trốn mất rồi.'));
+  if (type === 'revive') fx.push({x: 440, y: 205, t: 1.3, s: T('Sống lại!'), c: '#d8f5c0', z: 14});
+  if (type === 'lose') log(T('Đội bị đánh bật, lùi về ải {0} cày thêm.', d));
+  if (type === 'stage' && isBoss(d)) log(T('⚠️ Ải {0}: {1} xuất hiện', d, T(zoneOf(d).title)));
+  if (type === 'stage' && d % 10 === 1) log(T('🗺️ Tới {0}', T(zoneOf(d).name)));
 }
 
 const saveData = () => ({s: pack(S), at: last});
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify({...saveData(), owner})); savedAt = Date.now(); }
-  catch { $('mode').textContent = 'Trình duyệt chặn lưu game'; }
+  catch { $('mode').textContent = T('Trình duyệt chặn lưu game'); }
 }
 function apply(d) {
   if (!Number.isFinite(d.at)) throw new Error('thiếu giờ lưu');
@@ -784,8 +799,8 @@ function load() {
   try {
     const d = JSON.parse(raw);
     apply(d); owner = typeof d.owner === 'string' ? d.owner : null;
-    if (d.s.v === 1) { localStorage.setItem(KEY + '-v1', raw); log(`🎁 Bản mới: lập đội hình! Bạn được tặng ${S.gems} ngọc để quay nhân vật.`); }
-  } catch { localStorage.setItem(KEY + '-hong', raw); log('Bản lưu bị lỗi, đã cất riêng và bắt đầu mới.'); }
+    if (d.s.v === 1) { localStorage.setItem(KEY + '-v1', raw); log(T('🎁 Bản mới: lập đội hình! Bạn được tặng {0} ngọc để quay nhân vật.', S.gems)); }
+  } catch { localStorage.setItem(KEY + '-hong', raw); log(T('Bản lưu bị lỗi, đã cất riêng và bắt đầu mới.')); }
 }
 // Một đường duy nhất cho cả lúc đang mở, tab ẩn và lúc đóng máy: bù theo giờ thật.
 function tick() {
@@ -794,7 +809,8 @@ function tick() {
   if (gap > 300) {
     const before = {top: S.topLv, stage: S.stage, gems: S.gems, re: S.rebirths};
     const t = advance(S, gap);
-    const msg = `Vắng ${fmt(t / 60)} phút: ải ${before.stage} → ${S.stage}, +${fmt(S.gems - before.gems)} ngọc${S.rebirths > before.re ? `, tái sinh ${S.rebirths - before.re} lần` : ''}.`;
+    const msg = T('Vắng {0} phút: ải {1} → {2}, +{3} ngọc', fmt(t / 60), before.stage, S.stage, fmt(S.gems - before.gems))
+      + (S.rebirths > before.re ? T(', tái sinh {0} lần', S.rebirths - before.re) : '');
     log('🌙 ' + msg); $('awaytext').textContent = msg;
     if (!$('away').open) $('away').showModal();
     last = now; save();
@@ -806,65 +822,65 @@ function tick() {
 // ---- giao diện ----
 const SLOT_ICO = ['⚔️', '🧤', '🪖', '🥋', '🥾', '💍'];
 const ICON = {atk: '🏮', hp: '🧥', spd: '👟', crit: '👁️', cat: '🐈', turtle: '🐢', rabbit: '🐇', owl: '🦉'};
-const COIN = '<i class="coin" aria-label="vàng"></i>';
+const COIN = `<i class="coin" aria-label="${T('vàng')}"></i>`;
 const item = (k, body, side = '', off = false) =>
   `<div class="item${off ? ' off' : ''}"><div class="ico" aria-hidden="true">${ICON[k]}</div><div class="grow">${body}</div>${side}</div>`;
 const EFFECT = {atk: '+8% công', hp: '+8% máu', spd: '+2% tốc đánh', crit: '+0.5% chí mạng'};
 for (const k in UPS) {
-  $('ups').insertAdjacentHTML('beforeend', item(k, `<b>${UPS[k].name}</b><br><small id="l-${k}"></small>`, `<button id="b-${k}"></button>`));
+  $('ups').insertAdjacentHTML('beforeend', item(k, `<b>${T(UPS[k].name)}</b><br><small id="l-${k}"></small>`, `<button id="b-${k}"></button>`));
   $('b-' + k).onclick = () => { buy(S, k); render(); };
 }
-const stars = n => `<span class="stars" aria-label="${n} sao">★${n}</span>`;
+const stars = n => `<span class="stars" aria-label="${T('{0} sao', n)}">★${n}</span>`;
 const portraits = {};
 const face = id => `<img src="${portraits[id] ??= portrait(id)}" alt="" width="56" height="56">`;
-const gearCell = (it, attr, sl) => `<button class="cell ${it ? 'b' + it.rar : 'empty'}" ${attr} aria-label="${it ? `${SLOTS[it.sl].name} ${RARITY[it.rar]} cấp ${it.lv}` : `${SLOTS[sl].name}: trống`}">${SLOT_ICO[it ? it.sl : sl]}${it ? `<small>${it.lv}</small>` : ''}</button>`;
+const gearCell = (it, attr, sl) => `<button class="cell ${it ? 'b' + it.rar : 'empty'}" ${attr} aria-label="${it ? `${T('{0} {1}', T(SLOTS[it.sl].name), T(RARITY[it.rar]))} ${T('Cấp {0}', it.lv)}` : `${T(SLOTS[sl].name)}: ${T('trống')}`}">${SLOT_ICO[it ? it.sl : sl]}${it ? `<small>${it.lv}</small>` : ''}</button>`;
 function itemStats(it) {
   const p = itemPower(it), sl = SLOTS[it.sl], main = [];
-  if (sl.atk) main.push(`+${fmt(p * sl.atk)} công gốc`);
-  if (sl.hp) main.push(`+${fmt(p * 8 * sl.hp)} máu gốc`);
-  return `<p>${main.join('<br>')}${it.af.map(([k, v]) => `<br><span class="r1">+${v}% ${AFFIX[k].name}</span>`).join('')}</p>`;
+  if (sl.atk) main.push(T('+{0} công gốc', fmt(p * sl.atk)));
+  if (sl.hp) main.push(T('+{0} máu gốc', fmt(p * 8 * sl.hp)));
+  return `<p>${main.join('<br>')}${it.af.map(([k, v]) => `<br><span class="r1">+${v}% ${T(AFFIX[k].name)}</span>`).join('')}</p>`;
 }
-$('ratetext').innerHTML = TIERS.map((n, i) => `<span class="t${i}">${n} ${Math.round(TRATE[i] * 100)}%</span>`).join(' · ');
-$('races').innerHTML = RACES.map((r, i) => `<div class="item">${face(i * 4)}<div class="grow"><b>${r.name}</b> <small>công ${r.atk} · máu ${r.hp} · tốc ${r.spd}</small><br><small><b>${r.skill}</b>: ${r.text}</small></div></div>`).join('');
-$('sellbelow').innerHTML = RARITY.slice(0, 5).map((n, i) => `<option value="${i}">${i ? `dưới ${n}` : 'không bán'}</option>`).join('');
+$('ratetext').innerHTML = TIERS.map((n, i) => `<span class="t${i}">${T(n)} ${Math.round(TRATE[i] * 100)}%</span>`).join(' · ');
+$('races').innerHTML = RACES.map((r, i) => `<div class="item">${face(i * 4)}<div class="grow"><b>${T(r.name)}</b> <small>${T('công')} ${r.atk} · ${T('máu')} ${r.hp} · ${T('tốc')} ${r.spd}</small><br><small><b>${T(r.skill)}</b>: ${T(r.text)}</small></div></div>`).join('');
+$('sellbelow').innerHTML = RARITY.slice(0, 5).map((n, i) => `<option value="${i}">${i ? T('dưới {0}', T(n)) : T('không bán')}</option>`).join('');
 
 const set = (id, html) => { if ($(id).dataset.h !== html) { $(id).innerHTML = html; $(id).dataset.h = html; } };
 function render() {
   const st = teamStats(S), g = essenceGain(S), open = openSlots(S);
-  set('stage', `Ải ${S.stage}${isBoss(S.stage) ? ' · TRÙM' : ` · ${Math.max(0, S.kills)}/${need(S.stage)}`} <small>${zoneOf(S.stage).name} · xa nhất ${S.best}</small>`);
+  set('stage', `${T('Ải {0}', S.stage)} · ${isBoss(S.stage) ? T('TRÙM') : `${Math.max(0, S.kills)}/${need(S.stage)}`} <small>${T(zoneOf(S.stage).name)} · ${T('xa nhất {0}', S.best)}</small>`);
   set('gold', `${COIN} ${fmt(S.gold)}`);
   set('gems', `💎 ${fmt(S.gems)}`);
   set('ess', `🔥 ${fmt(S.essence)}`);
-  set('lvchip', `Cấp ${S.lv}`);
-  set('lv', `Kinh nghiệm ${fmt(S.xp)}/${fmt(xpNeed(S.lv))}`);
-  set('mode', !S.push ? 'Đang cày tại chỗ' : S.kills < 0 ? 'Đang cày lại sức' : 'Đang tiến lên');
+  set('lvchip', T('Cấp {0}', S.lv));
+  set('lv', `${T('Kinh nghiệm')} ${fmt(S.xp)}/${fmt(xpNeed(S.lv))}`);
+  set('mode', T(!S.push ? 'Đang cày tại chỗ' : S.kills < 0 ? 'Đang cày lại sức' : 'Đang tiến lên'));
   $('xp').style.width = 100 * S.xp / xpNeed(S.lv) + '%';
-  set('power', `Lực chiến <b>${fmt(st.power)}</b>`);
+  set('power', `${T('Lực chiến')} <b>${fmt(st.power)}</b>`);
   set('team', S.team.map((id, i) => i >= open
-    ? `<button class="hero locked" disabled>🔒<small>Cấp ${SLOT_LV[i]}</small></button>`
-    : id < 0 ? `<button class="hero" data-slot="${i}">＋<small>Ô trống</small></button>`
-    : `<button class="hero h${tierOf(id)}" data-slot="${i}">${face(id)}${stars(S.heroes[id])}<span>${NAMES[id]}</span><small>${RACES[raceOf(id)].name}</small></button>`).join(''));
+    ? `<button class="hero locked" disabled>🔒<small>${T('Cấp {0}', SLOT_LV[i])}</small></button>`
+    : id < 0 ? `<button class="hero" data-slot="${i}">＋<small>${T('Ô trống')}</small></button>`
+    : `<button class="hero h${tierOf(id)}" data-slot="${i}">${face(id)}${stars(S.heroes[id])}<span>${T(NAMES[id])}</span><small>${T(RACES[raceOf(id)].name)}</small></button>`).join(''));
   $('pull1').disabled = S.gems < PULL; $('pull10').disabled = S.gems < PULL10;
-  set('pity', `Chắc chắn có Sử thi trở lên trong ${PITY_EPIC - S.pityEpic} lượt, Huyền thoại trong ${PITY_LEGEND - S.pityLegend} lượt.`);
+  set('pity', T('Chắc chắn có Sử thi trở lên trong {0} lượt, Huyền thoại trong {1} lượt.', PITY_EPIC - S.pityEpic, PITY_LEGEND - S.pityLegend));
   $('t-gacha').classList.toggle('dot', S.gems >= (S.pulls < 5 ? PULL : PULL10));
-  set('album', `Đã có ${S.heroes.filter(Boolean).length}/${NAMES.length}`);
-  set('heroes', S.heroes.map((n, id) => `<div class="hero h${tierOf(id)}${n ? '' : ' off'}">${face(id)}${n ? stars(n) : ''}<span>${NAMES[id]}</span><small>${RACES[raceOf(id)].name}</small></div>`).join(''));
-  set('bagcount', `Túi đồ <b>${S.bag.length}/${BAG}</b>`);
-  set('bag', S.bag.map((it, i) => gearCell(it, `data-bag="${i}"`)).join('') || '<small>Túi trống. Đánh quái sẽ rớt đồ.</small>');
+  set('album', T('Đã có {0}/{1}', S.heroes.filter(Boolean).length, NAMES.length));
+  set('heroes', S.heroes.map((n, id) => `<div class="hero h${tierOf(id)}${n ? '' : ' off'}">${face(id)}${n ? stars(n) : ''}<span>${T(NAMES[id])}</span><small>${T(RACES[raceOf(id)].name)}</small></div>`).join(''));
+  set('bagcount', `${T('Túi đồ')} <b>${S.bag.length}/${BAG}</b>`);
+  set('bag', S.bag.map((it, i) => gearCell(it, `data-bag="${i}"`)).join('') || `<small>${T('Túi trống. Đánh quái sẽ rớt đồ.')}</small>`);
   $('best').disabled = !S.bag.length;
   for (const k in UPS) {
-    set('l-' + k, `Bậc ${S.up[k]} · ${EFFECT[k]}`);
-    set('b-' + k, maxed(S, k) ? 'Tối đa' : `${COIN} ${fmt(cost(S, k))}`);
+    set('l-' + k, `${T('Bậc {0}', S.up[k])} · ${T(EFFECT[k])}`);
+    set('b-' + k, maxed(S, k) ? T('Tối đa') : `${COIN} ${fmt(cost(S, k))}`);
     $('b-' + k).disabled = maxed(S, k) || S.gold < cost(S, k);
   }
   set('pets', Object.entries(PETS).map(([k, p]) => {
     const n = S.pets[k] || 0;
-    return n ? item(k, `<b>${p.name}</b> <small>cấp ${n}</small><br><small>+${+(p.per * n * 100).toFixed(1)}% ${p.label} cả đội</small>`,
-      `<button data-pet="${k}" ${S.pet === k ? 'disabled' : ''}>${S.pet === k ? 'Đang theo' : 'Mang theo'}</button>`)
-      : item(k, '???<br><small>chưa gặp</small>', '', true);
+    return n ? item(k, `<b>${T(p.name)}</b> <small>${T('Cấp {0}', n)}</small><br><small>+${+(p.per * n * 100).toFixed(1)}% ${T('{0} cả đội', T(p.label))}</small>`,
+      `<button data-pet="${k}" ${S.pet === k ? 'disabled' : ''}>${T(S.pet === k ? 'Đang theo' : 'Mang theo')}</button>`)
+      : item(k, `???<br><small>${T('chưa gặp')}</small>`, '', true);
   }).join(''));
-  set('re', `<p>Tinh hoa: <b>${fmt(S.essence)}</b> <small>(+${fmt(S.essence * 15)}% công, máu, vàng)</small></p>
-    <p><small>${g ? `Về ải 1, cấp 1, mất vàng và nâng cấp; nhận thêm <b>${fmt(g)}</b> tinh hoa.` : 'Mở khi tới ải 30. Về ải 1 để mạnh vĩnh viễn.'} Nhân vật, trang bị, túi đồ, ngọc và thú cưng được giữ.</small></p>`);
+  set('re', `<p>${T('Tinh hoa')}: <b>${fmt(S.essence)}</b> <small>${T('(+{0}% công, máu, vàng)', fmt(S.essence * 15))}</small></p>
+    <p><small>${g ? T('Về ải 1, cấp 1, mất vàng và nâng cấp; nhận thêm {0} tinh hoa.', `<b>${fmt(g)}</b>`) : T('Mở khi tới ải 30. Về ải 1 để mạnh vĩnh viễn.')} ${T('Nhân vật, trang bị, túi đồ, ngọc và thú cưng được giữ.')}</small></p>`);
   $('rebirth').disabled = !g;
   $('t-re').classList.toggle('dot', g > S.essence * 0.2);
   for (const k of ['auto', 'push', 'autoRe', 'autoGear']) $(k).checked = S[k];
@@ -890,13 +906,13 @@ let slotAt = 0;
 function openSlot(i) {
   slotAt = i;
   const id = S.team[i], h = teamStats(S).list[i], r = id >= 0 && RACES[raceOf(id)];
-  $('slotbody').innerHTML = (h ? `<div class="item left">${face(id)}<div class="grow"><b>${heroName(id)}</b> ${stars(S.heroes[id])}<br><small>${r.name} · ${TIERS[tierOf(id)]}</small></div></div>
-    <div class="mini"><div><small>Công</small><b>${fmt(h.atk)}</b></div><div><small>Máu</small><b>${fmt(h.hp)}</b></div><div><small>Đòn/giây</small><b>${h.speed.toFixed(2)}</b></div><div><small>Chí mạng</small><b>${(h.crit * 100).toFixed(0)}%</b></div></div>
-    <p class="left"><small><b>${r.skill}</b> (${r.cd} giây): ${r.text}</small></p>` : '<p>Ô đang trống. Chọn nhân vật bên dưới.</p>')
+  $('slotbody').innerHTML = (h ? `<div class="item left">${face(id)}<div class="grow"><b>${heroName(id)}</b> ${stars(S.heroes[id])}<br><small>${T(r.name)} · ${T(TIERS[tierOf(id)])}</small></div></div>
+    <div class="mini"><div><small>${T('Công')}</small><b>${fmt(h.atk)}</b></div><div><small>${T('Máu')}</small><b>${fmt(h.hp)}</b></div><div><small>${T('Đòn/giây')}</small><b>${h.speed.toFixed(2)}</b></div><div><small>${T('Chí mạng')}</small><b>${(h.crit * 100).toFixed(0)}%</b></div></div>
+    <p class="left"><small><b>${T(r.skill)}</b> (${T('{0} giây', r.cd)}): ${T(r.text)}</small></p>` : `<p>${T('Ô đang trống. Chọn nhân vật bên dưới.')}</p>`)
     + `<div class="cells">${S.gear[i].map((it, sl) => gearCell(it, `data-gear="${sl}"`, sl)).join('')}</div>
-    <p class="left"><small>Trang bị gắn với ô: đổi nhân vật thì đồ ở lại.</small></p>
+    <p class="left"><small>${T('Trang bị gắn với ô: đổi nhân vật thì đồ ở lại.')}</small></p>
     <div class="herogrid pick">${S.heroes.map((n, x) => ({n, x})).filter(o => o.n && o.x !== id).sort((a, b) => heroMult(b.x, b.n) - heroMult(a.x, a.n))
-      .map(({n, x}) => `<button class="hero h${tierOf(x)}" data-hero="${x}">${face(x)}${stars(n)}<span>${NAMES[x]}</span><small>${S.team.includes(x) ? 'đổi chỗ' : RACES[raceOf(x)].name}</small></button>`).join('') || '<small>Chưa có ai khác. Hãy quay thêm nhân vật.</small>'}</div>`;
+      .map(({n, x}) => `<button class="hero h${tierOf(x)}" data-hero="${x}">${face(x)}${stars(n)}<span>${T(NAMES[x])}</span><small>${T(S.team.includes(x) ? 'đổi chỗ' : RACES[raceOf(x)].name)}</small></button>`).join('') || `<small>${T('Chưa có ai khác. Hãy quay thêm nhân vật.')}</small>`}</div>`;
   if (!$('slotbox').open) $('slotbox').showModal();
 }
 $('team').onclick = e => { const b = e.target.closest('[data-slot]'); if (b) openSlot(+b.dataset.slot); };
@@ -910,19 +926,19 @@ let picked = null, wornAt = -1;
 function openItem(it, at = -1) {
   picked = it; wornAt = at;
   const own = score(it);
-  $('itembody').innerHTML = `<h2>${SLOT_ICO[it.sl]} ${itemName(it)}</h2><small>Cấp ${it.lv}</small>${itemStats(it)}` + (at >= 0 ? '<button data-off>Tháo ra túi</button>'
-    : `<p><small>Bấm để mặc cho (so với món đang mặc):</small></p><div class="wear">${S.team.map((id, i) => {
+  $('itembody').innerHTML = `<h2>${SLOT_ICO[it.sl]} ${itemName(it)}</h2><small>${T('Cấp {0}', it.lv)}</small>${itemStats(it)}` + (at >= 0 ? `<button data-off>${T('Tháo ra túi')}</button>`
+    : `<p><small>${T('Bấm để mặc cho (so với món đang mặc):')}</small></p><div class="wear">${S.team.map((id, i) => {
       if (id < 0) return '';
       const cur = score(S.gear[i][it.sl]), d = cur ? Math.round((own / cur - 1) * 100) : null;
-      return `<button data-wear="${i}">${face(id)}<span>${NAMES[id]}</span><small class="${d === null || d > 0 ? 'r1' : 'bad'}">${d === null ? 'trống' : d > 999 ? '+999%' : (d > 0 ? '+' : '') + d + '%'}</small></button>`;
-    }).join('')}</div><button data-sell class="ghost">Bán ${COIN} ${fmt(price(it))}</button>`);
+      return `<button data-wear="${i}">${face(id)}<span>${T(NAMES[id])}</span><small class="${d === null || d > 0 ? 'r1' : 'bad'}">${d === null ? T('trống') : d > 999 ? '+999%' : (d > 0 ? '+' : '') + d + '%'}</small></button>`;
+    }).join('')}</div><button data-sell class="ghost">${T('Bán {0}', `${COIN} ${fmt(price(it))}`)}</button>`);
   if (!$('itembox').open) $('itembox').showModal();
 }
 $('bag').onclick = e => { const b = e.target.closest('[data-bag]'); if (b && S.bag[b.dataset.bag]) openItem(S.bag[b.dataset.bag]); };
 $('itembody').onclick = e => {
   const wear = e.target.closest('[data-wear]'), at = S.bag.indexOf(picked);
   if (e.target.closest('[data-off]')) {
-    if (S.gear[wornAt][picked.sl] === picked && !unequip(S, wornAt, picked.sl)) return log('Túi đầy, hãy bán bớt rồi tháo.');
+    if (S.gear[wornAt][picked.sl] === picked && !unequip(S, wornAt, picked.sl)) return log(T('Túi đầy, hãy bán bớt rồi tháo.'));
   } else if (wear) { if (at >= 0) equip(S, at, +wear.dataset.wear); }
   else if (e.target.closest('[data-sell]')) { if (at >= 0) sell(S, at); }
   else return;
@@ -934,8 +950,8 @@ function doPull(n) {
   const got = pull(S, n);
   if (!got) return;
   save(); render();
-  $('pullbody').innerHTML = got.map((h, i) => `<div class="hero reveal h${tierOf(h.id)}" style="animation-delay:${i * 0.08}s">${face(h.id)}${stars(h.star)}<span>${NAMES[h.id]}</span><small>${h.isNew ? 'MỚI!' : h.refund ? `+${h.refund} 💎` : 'lên sao'}</small></div>`).join('');
-  $('again').textContent = n === 10 ? `Quay 10 nữa · ${PULL10} 💎` : `Quay nữa · ${PULL} 💎`;
+  $('pullbody').innerHTML = got.map((h, i) => `<div class="hero reveal h${tierOf(h.id)}" style="animation-delay:${i * 0.08}s">${face(h.id)}${stars(h.star)}<span>${T(NAMES[h.id])}</span><small>${h.isNew ? T('MỚI!') : h.refund ? `+${h.refund} 💎` : T('lên sao')}</small></div>`).join('');
+  $('again').textContent = n === 10 ? T('Quay 10 nữa · {0} 💎', PULL10) : T('Quay nữa · {0} 💎', PULL);
   $('again').disabled = S.gems < (n === 10 ? PULL10 : PULL);
   $('again').onclick = () => doPull(n);
   if (!$('pullbox').open) $('pullbox').showModal();
@@ -943,13 +959,13 @@ function doPull(n) {
 $('pull1').onclick = () => doPull(1);
 $('pull10').onclick = () => doPull(10);
 $('autoteam').onclick = () => { autoTeam(S); save(); render(); };
-$('best').onclick = () => { const n = equipBest(S); log(n ? `Đã mặc ${n} món tốt hơn.` : 'Đội đang mặc đồ tốt nhất rồi.'); save(); render(); };
+$('best').onclick = () => { const n = equipBest(S); log(n ? T('Đã mặc {0} món tốt hơn.', n) : T('Đội đang mặc đồ tốt nhất rồi.')); save(); render(); };
 $('sellbelow').onchange = e => { S.sellBelow = +e.target.value; save(); };
 for (const k of ['auto', 'autoRe', 'autoGear']) $(k).onchange = e => { S[k] = e.target.checked; save(); };
 $('push').onchange = e => { S.push = e.target.checked; S.kills = 0; save(); };
 $('pets').onclick = e => { const k = e.target.dataset.pet; if (k) { S.pet = k; save(); render(); } };
 $('rebirth').onclick = () => {
-  if (confirm(`Tái sinh? Về ải 1 và cấp 1, mất vàng và nâng cấp. Nhận ${fmt(essenceGain(S))} tinh hoa. Nhân vật, trang bị, ngọc được giữ.`)) { S = rebirth(S); save(); render(); }
+  if (confirm(T('Tái sinh? Về ải 1 và cấp 1, mất vàng và nâng cấp. Nhận {0} tinh hoa. Nhân vật, trang bị, ngọc được giữ.', fmt(essenceGain(S))))) { S = rebirth(S); save(); render(); }
 };
 $('saveopen').onclick = () => {
   $('outcode').value = btoa(JSON.stringify(saveData()));
@@ -957,19 +973,20 @@ $('saveopen').onclick = () => {
   $('savebox').showModal();
 };
 $('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('outcode').value); $('savemsg').textContent = 'Đã chép mã.'; }
-  catch { $('outcode').select(); $('savemsg').textContent = 'Trình duyệt chặn chép tự động. Mã đã được chọn, bạn tự chép nhé.'; }
+  try { await navigator.clipboard.writeText($('outcode').value); $('savemsg').textContent = T('Đã chép mã.'); }
+  catch { $('outcode').select(); $('savemsg').textContent = T('Trình duyệt chặn chép tự động. Mã đã được chọn, bạn tự chép nhé.'); }
 };
 $('import').onclick = () => {
   let d, next;
   try { d = JSON.parse(atob($('incode').value)); next = restore(d.s); if (!Number.isFinite(d.at)) throw 0; }
-  catch { $('savemsg').textContent = 'Mã không đúng hoặc bị thiếu. Tiến độ hiện tại vẫn nguyên.'; return; }
-  if (!confirm(`Thay ván hiện tại (cấp ${S.lv}, ải ${S.best}, tinh hoa ${fmt(S.essence)}) bằng ván trong mã (cấp ${next.lv}, ải ${next.best}, tinh hoa ${fmt(next.essence)})? Ván hiện tại sẽ mất.`)) return;
+  catch { $('savemsg').textContent = T('Mã không đúng hoặc bị thiếu. Tiến độ hiện tại vẫn nguyên.'); return; }
+  if (!confirm(T('Thay ván hiện tại (cấp {0}, ải {1}, tinh hoa {2}) bằng ván trong mã (cấp {3}, ải {4}, tinh hoa {5})? Ván hiện tại sẽ mất.',
+    S.lv, S.best, fmt(S.essence), next.lv, next.best, fmt(next.essence)))) return;
   const era = Math.max(S.era, next.era) + 1;
-  apply(d); S.era = era; save(); $('savebox').close(); log('💾 Đã nhập bản lưu.'); render();
+  apply(d); S.era = era; save(); $('savebox').close(); log(T('💾 Đã nhập bản lưu.')); render();
 };
 $('wipe').onclick = () => {
-  if (confirm('Xóa toàn bộ tiến độ, kể cả nhân vật, trang bị, tinh hoa và ván trên tài khoản? Không khôi phục được.')) { const era = S.era + 1; S = newGame(); S.era = era; save(); render(); }
+  if (confirm(T('Xóa toàn bộ tiến độ, kể cả nhân vật, trang bị, tinh hoa và ván trên tài khoản? Không khôi phục được.'))) { const era = S.era + 1; S = newGame(); S.era = era; save(); render(); }
 };
 
 load(); render();
