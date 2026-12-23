@@ -2,7 +2,7 @@
 const assert = require('assert');
 const html = require('fs').readFileSync(__dirname + '/index.html', 'utf8');
 const core = html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
-const G = new Function(core + 'return {newGame, advance, rebirth, essenceGain, buy, stats, rank, step, OFFLINE_CAP, PETS, PET_MAX, restore};')();
+const G = new Function(core + 'return {newGame, advance, rebirth, essenceGain, buy, stats, rank, step, OFFLINE_CAP, PETS, PET_MAX, restore, ahead};')();
 
 let seed = 1;
 const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -50,4 +50,10 @@ for (const bad of [null, {}, {v: 2}, {stage: evil}, {gold: null}, {lv: 0}, {up: 
   {gear: {weapon: {rar: evil, power: 1}}}, {gear: {weapon: {rar: 1, power: evil}}}])
   assert.throws(() => G.restore(bad && Object.keys(bad).length && !bad.v ? {...wire(a), ...bad} : bad), undefined, JSON.stringify(bad));
 assert(G.restore({...wire(a), pet: evil}).pet in G.PETS, 'pet lạ bị bỏ');
+// chọn ván giữa hai máy
+const at = (o) => Object.assign(G.newGame(), o);
+assert(G.ahead(at({best: 5}), at({best: 4, lv: 99})) && !G.ahead(at({}), at({})));
+assert(G.ahead(at({essence: 10}), at({best: 300})), 'vừa tái sinh vẫn là ván đi xa hơn');
+assert(G.ahead(at({era: 1}), at({essence: 999})), 'tự xóa thì ván cũ không sống lại');
+assert.strictEqual(G.rebirth(at({era: 2, best: 100})).era, 2);
 console.log('OK');

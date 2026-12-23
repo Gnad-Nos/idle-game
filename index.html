@@ -50,8 +50,12 @@ small{color:var(--soft)}
 dialog{background:var(--card);color:inherit;border:1px solid var(--line);border-radius:16px;padding:22px;margin:auto;text-align:center;max-width:320px}
 dialog::backdrop{background:#000a}
 dialog p{margin:10px 0 16px}
-textarea{width:100%;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px;font:12px/1.4 ui-monospace,monospace;resize:none;margin-bottom:8px}
-#savemsg{min-height:1.45em;margin:12px 0;color:var(--gold)}
+[hidden]{display:none!important}
+#email{overflow-wrap:anywhere}
+textarea,input[type=email],input[type=password]{width:100%;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px;resize:none;margin-bottom:8px}
+textarea{font:12px/1.4 ui-monospace,monospace}
+input[type=email],input[type=password]{font:16px/1.4 system-ui,sans-serif}
+.msg.msg{min-height:1.45em;margin:12px 0;color:var(--gold)}
 .plain{border-color:var(--line);color:var(--soft)}
 button.chip{min-width:0;color:inherit}
 .r0{color:#cfd2e6}.r1{color:#7fe0a0}.r2{color:#6fb8ff}.r3{color:#d49bff}.r4{color:#ffc15e}
@@ -69,7 +73,7 @@ button.chip{min-width:0;color:inherit}
 <body>
 <header>
   <h1>🏮 Cáo Giữ Đèn</h1>
-  <div class="chips"><span class="chip" id="lvchip"></span><span class="chip" id="gold"></span><span class="chip" id="ess" title="Tinh hoa"></span><button class="chip" id="saveopen">💾 Bản lưu</button></div>
+  <div class="chips"><span class="chip" id="lvchip"></span><span class="chip" id="gold"></span><span class="chip" id="ess" title="Tinh hoa"></span><button class="chip" id="account" hidden>👤 Đăng nhập</button><button class="chip" id="saveopen">💾 Bản lưu</button></div>
 </header>
 <main>
 <div class="left">
@@ -95,6 +99,22 @@ button.chip{min-width:0;color:inherit}
     <div class="row" style="margin-top:8px"><button id="rebirth">Tái sinh</button><button id="wipe" class="ghost">Xóa tiến độ</button></div></div>
 </section>
 </main>
+<dialog id="accountbox">
+  <h2>☁️ Tài khoản</h2>
+  <form id="loginform">
+    <p>Đăng nhập để chơi tiếp trên mọi máy. Chưa có tài khoản thì điền email, đặt mật khẩu rồi bấm Tạo tài khoản.</p>
+    <input id="loginemail" type="email" autocomplete="username" required placeholder="Email" aria-label="Email">
+    <input id="loginpass" type="password" autocomplete="current-password" required minlength="8" placeholder="Mật khẩu (từ 8 ký tự)" aria-label="Mật khẩu">
+    <div class="row"><button>Đăng nhập</button><button id="signup" class="ghost plain">Tạo tài khoản</button></div>
+    <p><small>Hãy nhớ mật khẩu: game chưa lấy lại được mật khẩu đã quên. Email và ván chơi được lưu trên máy chủ Supabase.</small></p>
+  </form>
+  <div id="signedin" hidden>
+    <p><b id="email"></b><br><small>Ván chơi tự lưu mỗi phút.</small></p>
+    <button id="logout" class="ghost">Đăng xuất</button>
+  </div>
+  <p id="accountmsg" class="msg" role="status"></p>
+  <form method="dialog"><button class="ghost plain">Đóng</button></form>
+</dialog>
 <dialog id="savebox">
   <h2>💾 Bản lưu</h2>
   <p>Chép mã này sang máy khác để chơi tiếp.</p>
@@ -103,7 +123,7 @@ button.chip{min-width:0;color:inherit}
   <p>Hoặc dán mã từ máy khác vào đây.</p>
   <textarea id="incode" rows="3" aria-label="Dán mã bản lưu" placeholder="Dán mã…"></textarea>
   <button id="import">Nhập mã</button>
-  <p id="savemsg" role="status"></p>
+  <p id="savemsg" class="msg" role="status"></p>
   <form method="dialog"><button class="ghost plain">Đóng</button></form>
 </dialog>
 <dialog id="away"><h2>🌙 Chào mừng trở lại</h2><p id="awaytext"></p><form method="dialog"><button>Đi tiếp</button></form></dialog>
@@ -138,7 +158,7 @@ const bonus = (s, stat) => Object.entries(PETS).reduce((t, [k, p]) => t + (p.sta
 function newGame(essence = 0, rebirths = 0) {
   const s = {v: 1, lv: 1, xp: 0, gold: 0, stage: 1, best: 1, kills: 0,
     up: {atk: 0, hp: 0, spd: 0, crit: 0}, gear: {weapon: null, armor: null, charm: null},
-    auto: true, push: true, pets: {}, pet: null, pcd: 0, sk: {flare: 0, warm: 0, swarm: 0}, boost: 0, autoRe: false, since: 0, mark: 1,
+    auto: true, push: true, pets: {}, pet: null, pcd: 0, sk: {flare: 0, warm: 0, swarm: 0}, boost: 0, autoRe: false, since: 0, mark: 1, era: 0,
     essence, rebirths, hp: 0, cd: 0, ecd: 0, enemy: null};
   s.hp = stats(s).hp;
   return s;
@@ -272,8 +292,13 @@ function rebirth(s) {
   const g = essenceGain(s);
   if (!g) return s;
   const n = newGame(s.essence + g, s.rebirths + 1);
-  n.auto = s.auto; n.push = s.push; n.autoRe = s.autoRe; n.pets = s.pets; n.pet = s.pet; n.hp = stats(n).hp;
+  n.auto = s.auto; n.push = s.push; n.autoRe = s.autoRe; n.era = s.era; n.pets = s.pets; n.pet = s.pet; n.hp = stats(n).hp;
   return n;
+}
+// Ván a đi xa hơn ván b? era tăng khi người chơi tự xóa hoặc nhập ván, để lựa chọn đó thắng ván cũ trên tài khoản.
+function ahead(a, b) {
+  for (const k of ['era', 'essence', 'best', 'lv', 'xp']) if (a[k] !== b[k]) return a[k] > b[k];
+  return false;
 }
 // Dựng lại ván chơi từ dữ liệu ngoài (localStorage, mã người khác gửi): chỉ nhận đúng kiểu,
 // vì các giá trị này được ghép vào HTML. Thiếu trường thì lấy mặc định, sai kiểu thì báo lỗi.
@@ -301,11 +326,13 @@ function restore(d) {
 }
 </script>
 
+<script src="account.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const KEY = 'cao-giu-den';
 const fmt = n => n < 1000 ? String(Math.floor(n)) :
   new Intl.NumberFormat('en', {notation: n < 1e15 ? 'compact' : 'scientific', maximumFractionDigits: 1}).format(n);
+let owner = null; // mã tài khoản của ván trên máy, null là chưa thuộc ai
 let S = newGame(), last = Date.now(), savedAt = 0, fx = [], swing = 0, flash = 0;
 
 function log(html) {
@@ -330,7 +357,7 @@ function onEvent(type, d) {
 }
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({s: S, at: last})); savedAt = Date.now(); }
+  try { localStorage.setItem(KEY, JSON.stringify({s: S, at: last, owner})); savedAt = Date.now(); }
   catch { $('mode').textContent = 'Trình duyệt chặn lưu game'; }
 }
 function apply(d) {
@@ -343,14 +370,14 @@ function load() {
   if (!raw) return;
   try {
     const d = JSON.parse(raw);
-    apply(d);
+    apply(d); owner = typeof d.owner === 'string' ? d.owner : null;
   } catch { localStorage.setItem(KEY + '-hong', raw); log('Bản lưu bị lỗi, đã cất riêng và bắt đầu mới.'); }
 }
 // Một đường duy nhất cho cả lúc đang mở, tab ẩn và lúc đóng máy: bù theo giờ thật.
 function tick() {
   const now = Date.now(), gap = Math.max(0, (now - last) / 1000);
   if (gap < STEP) return;
-  if (gap > 60) {
+  if (gap > 300) {
     const before = {lv: S.lv, best: S.best};
     const t = advance(S, gap);
     const msg = `Vắng ${fmt(t / 60)} phút: +${S.lv - before.lv} cấp, +${S.best - before.best} ải.`;
@@ -443,10 +470,11 @@ $('import').onclick = () => {
   try { d = JSON.parse(atob($('incode').value)); next = restore(d.s); if (!Number.isFinite(d.at)) throw 0; }
   catch { $('savemsg').textContent = 'Mã không đúng hoặc bị thiếu. Tiến độ hiện tại vẫn nguyên.'; return; }
   if (!confirm(`Thay ván hiện tại (cấp ${S.lv}, ải ${S.best}, tinh hoa ${fmt(S.essence)}) bằng ván trong mã (cấp ${next.lv}, ải ${next.best}, tinh hoa ${fmt(next.essence)})? Ván hiện tại sẽ mất.`)) return;
-  apply(d); save(); $('savebox').close(); log('💾 Đã nhập bản lưu.'); render();
+  const era = Math.max(S.era, next.era) + 1;
+  apply(d); S.era = era; save(); $('savebox').close(); log('💾 Đã nhập bản lưu.'); render();
 };
 $('wipe').onclick = () => {
-  if (confirm('Xóa toàn bộ tiến độ, kể cả tinh hoa? Không khôi phục được.')) { S = newGame(); save(); render(); }
+  if (confirm('Xóa toàn bộ tiến độ, kể cả tinh hoa và ván trên tài khoản? Không khôi phục được.')) { const era = S.era + 1; S = newGame(); S.era = era; save(); render(); }
 };
 
 // ---- vẽ ----
@@ -520,8 +548,8 @@ function draw(ms) {
   requestAnimationFrame(draw);
 }
 
-load(); render(); tick();
-setInterval(tick, 100);
+load(); render();
+Promise.resolve(globalThis.initAccount?.()).catch(() => {}).then(() => { tick(); setInterval(tick, 100); });
 addEventListener('pagehide', save);
 requestAnimationFrame(draw);
 </script>
