@@ -5,5 +5,5 @@ set -e
 cd "$(dirname "$0")"
 rm -rf dist
 mkdir -p dist/vendor
-cp index.html lang.js account.js sprites.js scenes.js icons.js dist/
+cp index.html privacy.html lang.js account.js sprites.js scenes.js icons.js dist/
 cp vendor/supabase.js dist/vendor/
