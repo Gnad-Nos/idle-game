@@ -2,15 +2,15 @@
 
 Game treo máy (idle) chạy trên trình duyệt, giao diện tiếng Việt. Trả lời người dùng bằng tiếng Việt.
 
-- Chơi: https://gnad-nos.github.io/cao-giu-den/
-- Mã nguồn: https://github.com/Gnad-Nos/cao-giu-den
+- Chơi: https://gnad-nos.github.io/idle-game/
+- Mã nguồn: https://github.com/Gnad-Nos/idle-game
 
 For any game-development task, load the `router` skill first and follow the skill it points to.
 
 ## Bắt đầu ở máy khác
 
 ```bash
-git clone https://github.com/Gnad-Nos/cao-giu-den.git
+git clone https://github.com/Gnad-Nos/idle-game.git
 ```
 
 Không cần cài gói nào. Mở thẳng `index.html`, hoặc chạy `python3 -m http.server 8765 --bind 127.0.0.1`.
