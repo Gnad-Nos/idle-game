@@ -23,7 +23,8 @@ const WORDS = {
   'Đóng': ['Close', '关闭', '닫기', '閉じる'],
   // đội hình
   'Xếp mạnh nhất': ['Best team', '最强阵容', '최강 편성', '最強編成'],
-  'Bấm vào một ô để đổi nhân vật hoặc xem trang bị.': ['Tap a slot to change its hero or see its gear.', '点击格子可更换角色或查看装备。', '칸을 누르면 캐릭터를 바꾸거나 장비를 볼 수 있습니다.', '枠を押すとキャラの変更や装備の確認ができます。'],
+  'Mỗi nhân vật có cấp, kinh nghiệm và trang bị riêng. Bấm vào để xem hoặc đổi người.': ['Each hero has their own level, experience and gear. Tap one to see or swap.', '每个角色都有自己的等级、经验和装备。点击可查看或换人。', '캐릭터마다 레벨, 경험치, 장비가 따로 있습니다. 눌러서 확인하거나 교체하세요.', 'レベル、経験値、装備はキャラごとに別々です。押すと確認や交代ができます。'],
+  'Ai kết liễu quái được gấp 3 kinh nghiệm, người gục được một nửa. Người mới vào đội lên cấp rất nhanh. Ô khóa mở khi có người đạt cấp ghi trên ô.': ['The hero who lands the final blow earns triple experience, fallen heroes earn half. Newcomers level up very fast. A locked slot opens when any hero reaches its level.', '给出最后一击的角色获得3倍经验，倒下的角色获得一半。新入队的角色升级很快。任一角色达到格子上的等级即可解锁。', '마지막 일격을 넣은 캐릭터는 경험치 3배, 쓰러진 캐릭터는 절반을 얻습니다. 새 팀원은 레벨이 아주 빨리 오릅니다. 잠긴 칸은 누군가 표시된 레벨에 도달하면 열립니다.', 'とどめを刺したキャラは経験値3倍、倒れたキャラは半分です。新入りはすぐにレベルが上がります。鍵付きの枠は、誰かが表示のレベルに届くと開きます。'],
   'Chủng tộc': ['Races', '种族', '종족', '種族'],
   'Lực chiến': ['Power', '战力', '전투력', '戦闘力'],
   'Cấp {0}': ['Lv {0}', '{0}级', 'Lv {0}', 'Lv {0}'],
@@ -35,7 +36,10 @@ const WORDS = {
   'Chí mạng': ['Crit', '暴击', '치명타', '会心'],
   '{0} giây': ['{0}s', '{0}秒', '{0}초', '{0}秒'],
   'Ô đang trống. Chọn nhân vật bên dưới.': ['This slot is empty. Pick a hero below.', '这个位置是空的，请在下方选择角色。', '빈 칸입니다. 아래에서 캐릭터를 고르세요.', '空き枠です。下からキャラを選んでください。'],
-  'Trang bị gắn với ô: đổi nhân vật thì đồ ở lại.': ['Gear belongs to the slot: it stays when you change the hero.', '装备绑定在格子上：换角色时装备会留下。', '장비는 칸에 붙어 있어서 캐릭터를 바꿔도 그대로 남습니다.', '装備は枠に付くので、キャラを替えても残ります。'],
+  'Cấp và trang bị đi theo nhân vật, kể cả khi rời đội.': ['Level and gear stay with the hero, even off the team.', '等级和装备跟随角色，离队后也会保留。', '레벨과 장비는 팀에서 빠져도 캐릭터에게 남습니다.', 'レベルと装備は、チームを外れてもキャラに残ります。'],
+  'Trang bị của {0}': ['{0}\'s gear', '{0}的装备', '{0}의 장비', '{0}の装備'],
+  'Đổi người': ['Swap hero', '换人', '캐릭터 교체', 'キャラ交代'],
+  '🎁 Bản mới: mỗi nhân vật có cấp, kinh nghiệm và trang bị riêng.': ['🎁 New: each hero now has their own level, experience and gear.', '🎁 新版本：每个角色都有自己的等级、经验和装备。', '🎁 새 버전: 이제 캐릭터마다 레벨, 경험치, 장비가 따로 있습니다.', '🎁 新バージョン：レベル、経験値、装備がキャラごとになりました。'],
   'đổi chỗ': ['swap', '换位', '자리 교체', '入れ替え'],
   'Chưa có ai khác. Hãy quay thêm nhân vật.': ['No one else yet. Summon more heroes.', '还没有其他角色，去召唤吧。', '다른 캐릭터가 없습니다. 더 소환해 보세요.', 'ほかのキャラがいません。召喚しましょう。'],
   // quay thưởng

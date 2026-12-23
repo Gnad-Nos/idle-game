@@ -7,6 +7,11 @@
 <style>
 :root{--bg:#0b0e20;--card:#161a38;--line:#2a3063;--soft:#9ea5da;--gold:#ffd479;--btn:#4953b8}
 *{box-sizing:border-box;margin:0}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:linear-gradient(#ffd479,#b56bff) padding-box;border:2px solid transparent;border-radius:999px;min-height:36px}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(#ffe3a3,#c98cff) padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#8a6fd0 transparent}}
 body{background:radial-gradient(1200px 600px at 50% -200px,#232a63,var(--bg)) fixed var(--bg);color:#edebfa;font:14px/1.45 system-ui,sans-serif;padding:12px;min-height:100vh}
 header,main{max-width:1040px;margin:0 auto 12px}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -21,6 +26,7 @@ canvas{width:100%;display:block;border-radius:10px}
 .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .head{margin-bottom:8px;font-size:15px}
 .bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar{display:block}.hero .bar{width:calc(100% - 12px);height:5px;margin-top:3px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb45e,var(--gold))}
 [role=tablist]{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:10px}
 [role=tab]{background:transparent;color:var(--soft);padding:6px 2px;min-width:0;font-size:12px;position:relative}
@@ -31,7 +37,7 @@ canvas{width:100%;display:block;border-radius:10px}
 .item:first-child{border-top:0}
 .ico{flex:none;width:40px;height:40px;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:20px}
 .grow{flex:1;min-width:0}
-.off{opacity:.5}
+.off{opacity:.5}.pet .ico{width:64px;height:64px;background:radial-gradient(circle at 50% 70%,#39427f,var(--bg))}.pet .ico img{display:block}.pet.off .ico img{filter:brightness(0)}
 button{background:var(--btn);color:#fff;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:600;cursor:pointer;min-width:100px}
 button:hover:enabled{filter:brightness(1.15)}
 button:disabled{opacity:.4;cursor:default}
@@ -67,7 +73,7 @@ h2{font-size:15px;margin:12px 0 6px}dialog h2{margin-top:0}
 .tier{border-width:2px;border-style:solid;border-radius:12px;padding:8px 4px;margin-bottom:8px;background:var(--bg)}
 .tier h3{font-size:13px;margin:0 6px 6px;display:flex;justify-content:space-between}
 .tier>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
-.tier>div>div{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;font-size:11px;line-height:1.2;min-width:0}
+.tier>div>button{background:none;padding:0;color:inherit;font-weight:400;border-radius:8px}.tier>div>*{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;font-size:11px;line-height:1.2;min-width:0}
 .tier img{width:100%;max-width:76px;height:auto}.tier b{overflow-wrap:anywhere}.tier div small{font-size:10px}
 .tier .stars{position:absolute;top:0;right:2px;font-weight:600}
 .miss img{filter:grayscale(1) brightness(.6);opacity:.55}.miss b{color:var(--soft);font-weight:400}
@@ -82,7 +88,7 @@ h2{font-size:15px;margin:12px 0 6px}dialog h2{margin-top:0}
 .b0{border-color:#8a8fa8}.b1{border-color:#4fc47c;background:#13281f}.b2{border-color:#4f9dff;background:#12233f}.b3{border-color:#b56bff;background:#26183c}.b4{border-color:#ffb340;background:#33260f}.b5{border-color:#ff5c5c;background:#3a1418}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mini div{background:var(--bg);border-radius:8px;padding:4px}.mini small{display:block;font-size:11px}
 .wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin-bottom:10px}.wear button{min-width:0;padding:4px;background:var(--bg);border:1px solid var(--line);display:grid;justify-items:center;font-size:12px}.wear img{width:36px;height:36px}
-.left{text-align:left}#slotbox,#pullbox{max-width:440px;width:calc(100% - 20px);padding:16px}#slotbox .pick{max-height:210px;overflow:auto;margin-bottom:12px}#pullbody{margin:12px 0}#itembox{width:calc(100% - 20px)}#itembody{margin-bottom:10px}
+.left{text-align:left}#slotbox,#pullbox{max-width:440px;width:calc(100% - 20px);padding:16px}#slotbox .pick{max-height:236px;overflow:auto;margin-bottom:12px;padding:4px 6px 4px 2px;border-radius:10px;background:#0b0e2088;scrollbar-gutter:stable}#pullbody{margin:12px 0}#itembox{width:calc(100% - 20px)}#itembody{margin-bottom:10px}
 select{background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
 select.chip{background:var(--card);border-radius:999px;padding:4px 8px}
 :lang(ko) body{word-break:keep-all}
@@ -100,15 +106,13 @@ p{margin:8px 0}
 <body>
 <header>
   <h1>🏮 Đội Giữ Đèn</h1>
-  <div class="chips"><span class="chip" id="lvchip"></span><span class="chip" id="gold"></span><span class="chip" id="gems" title="Ngọc"></span><span class="chip" id="ess" title="Tinh hoa"></span><button class="chip" id="account" hidden>👤 Đăng nhập</button><select class="chip" id="lang" aria-label="Ngôn ngữ"></select><button class="chip" id="saveopen">💾 Bản lưu</button></div>
+  <div class="chips"><span class="chip" id="gold"></span><span class="chip" id="gems" title="Ngọc"></span><span class="chip" id="ess" title="Tinh hoa"></span><button class="chip" id="account" hidden>👤 Đăng nhập</button><select class="chip" id="lang" aria-label="Ngôn ngữ"></select><button class="chip" id="saveopen">💾 Bản lưu</button></div>
 </header>
 <main>
 <div class="left">
   <section class="card scene">
     <div class="row head"><b id="stage"></b><small id="mode"></small></div>
     <canvas id="cv" width="1120" height="600" aria-label="Đội hình đang đánh quái"></canvas>
-    <div class="bar" title="Kinh nghiệm"><i id="xp"></i></div>
-    <small id="lv"></small>
   </section>
   <section class="card logcard"><div id="log" aria-live="polite"><div>Đội thắp đèn lên đường. Vào Quay để lập đội, rồi cứ treo máy.</div></div></section>
 </div>
@@ -116,7 +120,8 @@ p{margin:8px 0}
   <div role="tablist" aria-label="Bảng điều khiển"><button role="tab" id="t-team" aria-controls="p-team" aria-selected="true" tabindex="0"><span aria-hidden="true">👥</span>Đội</button><button role="tab" id="t-gacha" aria-controls="p-gacha" aria-selected="false" tabindex="-1"><span aria-hidden="true">🎲</span>Quay</button><button role="tab" id="t-bag" aria-controls="p-bag" aria-selected="false" tabindex="-1"><span aria-hidden="true">🎒</span>Túi đồ</button><button role="tab" id="t-up" aria-controls="p-up" aria-selected="false" tabindex="-1"><span aria-hidden="true">⚒️</span>Nâng cấp</button><button role="tab" id="t-pet" aria-controls="p-pet" aria-selected="false" tabindex="-1"><span aria-hidden="true">🐾</span>Thú</button><button role="tab" id="t-re" aria-controls="p-re" aria-selected="false" tabindex="-1"><span aria-hidden="true">🔥</span>Tái sinh</button></div>
   <div role="tabpanel" id="p-team" aria-labelledby="t-team"><div class="row head"><span id="power"></span><button id="autoteam">Xếp mạnh nhất</button></div>
     <div id="team" class="herogrid"></div>
-    <p><small>Bấm vào một ô để đổi nhân vật hoặc xem trang bị.</small></p>
+    <p><small>Mỗi nhân vật có cấp, kinh nghiệm và trang bị riêng. Bấm vào để xem hoặc đổi người.</small></p>
+    <p><small>Ai kết liễu quái được gấp 3 kinh nghiệm, người gục được một nửa. Người mới vào đội lên cấp rất nhanh. Ô khóa mở khi có người đạt cấp ghi trên ô.</small></p>
     <h2>Chủng tộc</h2><div id="races"></div></div>
   <div role="tabpanel" id="p-gacha" aria-labelledby="t-gacha" hidden><div class="row"><button id="pull1">Quay 1 · 100 💎</button><button id="pull10">Quay 10 · 900 💎</button></div>
     <p><small id="ratetext"></small><br><small id="pity"></small><br><small>Trùng nhân vật thì lên sao, mỗi sao +15% công và máu. Ngọc kiếm từ quái, trùm và lên cấp, không bán bằng tiền thật.</small></p>
@@ -203,19 +208,20 @@ const AFFIX = [{k: 'atk', name: 'công', lo: 4, hi: 12}, {k: 'hp', name: 'máu',
 const BAG = 40, GEAR_GROW = 1.07;
 
 const PETS = {
-  cat:    {name: 'Mèo Mun', stat: 'atk', per: 0.05, label: 'công', col: '#8a83ad'},
-  turtle: {name: 'Rùa Rêu', stat: 'hp', per: 0.05, label: 'máu', col: '#5fae7a'},
-  rabbit: {name: 'Thỏ Trăng', stat: 'gold', per: 0.05, label: 'vàng', col: '#e9e4f5'},
-  owl:    {name: 'Cú Nhỏ', stat: 'crit', per: 0.005, label: 'chí mạng', col: '#a9794f'},
+  cat:    {name: 'Mèo Mun', stat: 'atk', per: 0.05, label: 'công'},
+  turtle: {name: 'Rùa Rêu', stat: 'hp', per: 0.05, label: 'máu'},
+  rabbit: {name: 'Thỏ Trăng', stat: 'gold', per: 0.05, label: 'vàng'},
+  owl:    {name: 'Cú Nhỏ', stat: 'crit', per: 0.005, label: 'chí mạng'},
 };
 const PET_MAX = 20;
 const bonus = (s, stat) => Object.entries(PETS).reduce((t, [k, p]) => t + (p.stat === stat ? p.per * (s.pets[k] || 0) : 0), 0);
 
 function newGame() {
-  const s = {v: 2, lv: 1, xp: 0, gold: 0, gems: 500, stage: 1, best: 1, kills: 0,
+  const s = {v: 3, gold: 0, gems: 500, stage: 1, best: 1, kills: 0,
     up: {atk: 0, hp: 0, spd: 0, crit: 0}, pets: {}, pet: null,
     heroes: Array(NAMES.length).fill(0), // số sao, 0 là chưa có
-    team: Array(TEAM).fill(-1), gear: Array.from({length: TEAM}, () => Array(SLOTS.length).fill(null)), bag: [],
+    hlv: Array(NAMES.length).fill(1), hxp: Array(NAMES.length).fill(0), // cấp, kinh nghiệm của từng nhân vật
+    team: Array(TEAM).fill(-1), gear: Array.from({length: NAMES.length}, () => Array(SLOTS.length).fill(null)), bag: [], // gear[mã nhân vật][vị trí]
     pulls: 0, pityEpic: 0, pityLegend: 0, topLv: 1, top: 1, // kỷ lục qua mọi lần tái sinh
     auto: true, push: true, autoRe: false, autoGear: true, sellBelow: 0, since: 0, mark: 1, era: 0, essence: 0, rebirths: 0};
   s.heroes[0] = 1; s.team[0] = 0;
@@ -225,7 +231,7 @@ function newGame() {
 // Phần đang đánh dở: không lưu. hp là tỉ lệ 0..1 nên đổi đồ không thành hồi máu.
 function newBattle(s) {
   s.b = {hp: Array(TEAM).fill(1), cd: Array.from({length: TEAM}, (_, i) => 0.1 + i * 0.08), sk: s.team.map((id, i) => 2 + i * 0.7),
-    enemy: null, ecd: 0.9, pcd: 0, rally: 0, shield: 0, burn: 0, burnT: 0, st: null};
+    enemy: null, ecd: 0.9, pcd: 0, rally: 0, shield: 0, burn: 0, burnT: 0, burnBy: 0, last: 0, st: null};
 }
 
 // ---- chỉ số ----
@@ -234,17 +240,15 @@ const heroMult = (id, star) => TMULT[tierOf(id)] * (1 + 0.15 * (star - 1));
 const itemPower = it => 3 * GEAR_GROW ** (it.lv - 1) * RMULT[it.rar] * it.q / 100;
 const score = it => it ? itemPower(it) * (1 + it.af.reduce((t, [, v]) => t + v, 0) / 100) : 0;
 const price = it => Math.ceil(2 * 1.14 ** (it.lv - 1) * RMULT[it.rar]);
-function heroStats(s, i) {
-  const id = s.team[i];
-  if (id < 0) return null;
+function heroStats(s, id) {
   const r = RACES[raceOf(id)], pct = {atk: 0, hp: 0, spd: 0, crit: 0, gold: 0};
   let atk = 6, hp = 70;
-  for (const it of s.gear[i]) if (it) {
+  for (const it of s.gear[id]) if (it) {
     const p = itemPower(it), sl = SLOTS[it.sl];
     atk += p * sl.atk; hp += p * 8 * sl.hp;
     for (const [k, v] of it.af) pct[AFFIX[k].k] += v / 100;
   }
-  const all = heroMult(id, s.heroes[id]) * (1 + 0.06 * (s.lv - 1)) * (1 + s.essence * 0.15);
+  const all = heroMult(id, s.heroes[id]) * (1 + 0.06 * (s.hlv[id] - 1)) * (1 + s.essence * 0.15);
   return {
     atk: atk * r.atk * all * 1.08 ** s.up.atk * (1 + pct.atk + bonus(s, 'atk')),
     hp: hp * r.hp * all * 1.08 ** s.up.hp * (1 + pct.hp + bonus(s, 'hp')),
@@ -256,7 +260,7 @@ function heroStats(s, i) {
 // Tính một lần rồi nhớ; việc gì làm đổi chỉ số thì gọi changed(s).
 function teamStats(s) {
   if (s.b.st) return s.b.st;
-  const list = s.team.map((_, i) => heroStats(s, i)), on = list.filter(Boolean);
+  const list = s.team.map(id => id < 0 ? null : heroStats(s, id)), on = list.filter(Boolean);
   return s.b.st = {list, atk: on.reduce((t, h) => t + h.atk, 0) / (on.length || 1),
     power: on.reduce((t, h) => t + h.atk * h.speed * (1 + h.crit) + h.hp / 8, 0),
     gold: (1 + on.reduce((t, h) => t + h.gold, 0) + bonus(s, 'gold')) * (1 + s.essence * 0.15)};
@@ -266,6 +270,16 @@ const changed = s => { s.b.st = null; };
 const isBoss = st => st % 10 === 0;
 const need = st => isBoss(st) ? 1 : 8;
 const xpNeed = lv => Math.floor(20 * 1.18 ** (lv - 1));
+const maxLv = s => Math.max(...s.hlv);
+function gainXp(s, i, xp, emit) {
+  const id = s.team[i], from = s.hlv[id];
+  s.hxp[id] += xp;
+  while (s.hxp[id] >= xpNeed(s.hlv[id])) s.hxp[id] -= xpNeed(s.hlv[id]++);
+  const lv = s.hlv[id];
+  if (lv === from) return;
+  changed(s); emit('level', {i, lv});
+  while (s.topLv < lv) { s.topLv++; s.gems += 10; if (SLOT_LV.includes(s.topLv)) emit('slot', openSlots(s)); }
+}
 const cost = (s, k) => Math.floor(UPS[k].base * UPS[k].grow ** s.up[k]);
 const maxed = (s, k) => s.up[k] >= (UPS[k].max ?? Infinity);
 function buy(s, k) {
@@ -314,9 +328,11 @@ function place(s, i, id) {
   s.team[i] = id; changed(s);
   return true;
 }
+// Chọn theo phẩm và sao, không theo cấp: người mới đuổi kịp cấp rất nhanh. Đồ của người rời đội chuyển cho người vào.
 function autoTeam(s) {
   const best = s.heroes.map((star, id) => ({id, p: star && heroMult(id, star)})).filter(h => h.p).sort((a, b) => b.p - a.p).slice(0, openSlots(s));
   s.team = Array.from({length: TEAM}, (_, i) => best[i]?.id ?? -1); changed(s);
+  equipBest(s);
 }
 
 // ---- trang bị, túi đồ ----
@@ -328,40 +344,46 @@ function makeItem(lv, rng, boss) {
   }
   return {sl: Math.floor(rng() * SLOTS.length), rar, lv, q: 85 + Math.floor(rng() * 31), af};
 }
-function stash(s, it) { // cất vào túi; đầy thì bán món rẻ nhất
-  if (it.rar < s.sellBelow) { s.gold += price(it); return; }
+const stash = (s, it) => { if (it.rar < s.sellBelow) s.gold += price(it); else keep(s, it); };
+function keep(s, it) { // cất vào túi; đầy thì bán món rẻ nhất
   s.bag.push(it);
   if (s.bag.length > BAG) sell(s, s.bag.reduce((m, x, i) => price(x) < price(s.bag[m]) ? i : m, 0));
 }
 function sell(s, i) { const [it] = s.bag.splice(i, 1); if (it) s.gold += price(it); }
-// Mặc cho ô đang yếu nhất ở vị trí đó, nếu món mới mạnh hơn. Trả về ô đã mặc, hoặc -1.
+// Mặc cho người trong đội đang yếu nhất ở vị trí đó, nếu món mới mạnh hơn. Trả về mã nhân vật đã mặc, hoặc -1.
 function autoEquip(s, it) {
-  let at = -1;
-  s.team.forEach((id, i) => { if (id >= 0 && (at < 0 || score(s.gear[i][it.sl]) < score(s.gear[at][it.sl]))) at = i; });
-  if (at < 0 || score(it) <= score(s.gear[at][it.sl])) return -1;
+  const worn = id => score(s.gear[id][it.sl]);
+  const at = s.team.reduce((m, id) => id >= 0 && (m < 0 || worn(id) < worn(m)) ? id : m, -1);
+  if (at < 0 || score(it) <= worn(at)) return -1;
   const old = s.gear[at][it.sl];
   s.gear[at][it.sl] = it; changed(s);
   if (old) stash(s, old);
   return at;
 }
+// Cả đội mặc đồ tốt nhất: lấy trong túi, rồi đổi với người đang ở ngoài đội.
 function equipBest(s) {
-  const items = s.bag.sort((a, b) => score(b) - score(a));
+  const items = s.bag.sort((a, b) => score(b) - score(a)), bench = s.gear.filter((_, id) => !s.team.includes(id));
   s.bag = [];
   let n = 0;
-  for (const it of items) if (autoEquip(s, it) >= 0) n++; else stash(s, it);
+  for (const it of items) if (autoEquip(s, it) >= 0) n++; else keep(s, it);
+  for (const id of s.team) if (id >= 0) for (let sl = 0; sl < SLOTS.length; sl++) {
+    const mine = s.gear[id], from = bench.reduce((m, g) => score(g[sl]) > score(m[sl]) ? g : m, mine);
+    if (from !== mine) { [mine[sl], from[sl]] = [from[sl], mine[sl]]; n++; }
+  }
+  changed(s);
   return n;
 }
-function equip(s, bagIndex, i) {
+function equip(s, bagIndex, id) {
   const it = s.bag[bagIndex];
-  if (!it || i >= openSlots(s)) return false;
-  const old = s.gear[i][it.sl];
-  s.gear[i][it.sl] = it; changed(s);
+  if (!it || !s.heroes[id]) return false;
+  const old = s.gear[id][it.sl];
+  s.gear[id][it.sl] = it; changed(s);
   if (old) s.bag[bagIndex] = old; else s.bag.splice(bagIndex, 1);
   return true;
 }
-function unequip(s, i, sl) {
-  if (!s.gear[i][sl] || s.bag.length >= BAG) return false;
-  s.bag.push(s.gear[i][sl]); s.gear[i][sl] = null; changed(s);
+function unequip(s, id, sl) {
+  if (!s.gear[id][sl] || s.bag.length >= BAG) return false;
+  s.bag.push(s.gear[id][sl]); s.gear[id][sl] = null; changed(s);
   return true;
 }
 
@@ -415,7 +437,7 @@ function cast(s, i, h, hit) {
     case 1: for (let n = 0; n < 3; n++) hit(i, h.atk * 1.3 * p); return true;
     case 2: b.shield = Math.max(b.shield, h.hp * 0.5 * p); return true;
     case 3: hit(i, h.atk * 3 * p * (2 - b.hp[i])); return true;
-    case 4: if (h.atk * 1.2 * p >= b.burn || b.burnT <= 0) b.burn = h.atk * 1.2 * p; b.burnT = 6; return true;
+    case 4: if (h.atk * 1.2 * p >= b.burn || b.burnT <= 0) { b.burn = h.atk * 1.2 * p; b.burnBy = i; } b.burnT = 6; return true;
     case 5: {
       const down = s.team.findIndex((id, j) => id >= 0 && b.hp[j] <= 0);
       if (down < 0 && !s.team.some((id, j) => id >= 0 && b.hp[j] < 0.7)) return false;
@@ -432,10 +454,11 @@ function step(s, dt, rng = Math.random, emit = () => {}) {
   }
   if (!s.b.enemy) spawn(s, rng);
   const b = s.b, e = b.enemy, st = teamStats(s), m = MONSTERS[e.kind];
-  const hit = (i, dmg, crit = false) => { if (b.rally > 0) dmg *= 1.3; e.hp -= dmg; emit('hit', {i, dmg, crit}); };
+  const hit = (i, dmg, crit = false) => { if (b.rally > 0) dmg *= 1.3; if (e.hp > 0 && i >= 0) b.last = i; e.hp -= dmg; emit('hit', {i, dmg, crit}); };
+  // b.last: ô ra đòn kết liễu
   b.rally -= dt; e.t += dt;
   if (m.trait === 'regen') e.hp = Math.min(e.max, e.hp + e.max * 0.01 * dt);
-  if (b.burnT > 0) { b.burnT -= dt; e.hp -= b.burn * dt; }
+  if (b.burnT > 0) { b.burnT -= dt; e.hp -= b.burn * dt; if (e.hp <= 0) b.last = b.burnBy; }
   for (let i = 0; i < TEAM; i++) {
     const h = st.list[i];
     if (!h || b.hp[i] <= 0) continue;
@@ -470,11 +493,8 @@ function weights(s, alive) {
 function win(s, rng, emit) {
   const n = s.stage - 1, b = s.b, {boss, elite, kind} = b.enemy, chest = kind === 'chest';
   s.gold += Math.ceil(4 * 1.16 ** n * (boss ? 8 : chest ? 5 : elite ? 3 : 1) * teamStats(s).gold);
-  s.xp += Math.ceil(5 * 1.13 ** n * (boss ? 5 : elite ? 2.5 : 1));
-  while (s.xp >= xpNeed(s.lv)) {
-    s.xp -= xpNeed(s.lv); s.lv++; changed(s); emit('level', s.lv);
-    if (s.lv > s.topLv) { s.topLv = s.lv; s.gems += 10; if (SLOT_LV.includes(s.lv)) emit('slot', openSlots(s)); }
-  }
+  const xp = 5 * 1.13 ** n * (boss ? 5 : elite ? 2.5 : 1);
+  s.team.forEach((id, i) => { if (id >= 0) gainXp(s, i, Math.ceil(xp * (b.hp[i] <= 0 ? 0.5 : i === b.last ? 3 : 1)), emit); }); // kết liễu được gấp 3, gục còn một nửa
   if (boss || elite || chest || rng() < 0.15) {
     const it = makeItem(s.stage, rng, boss || elite || chest), at = s.autoGear ? autoEquip(s, it) : -1;
     if (at < 0) stash(s, it);
@@ -514,23 +534,30 @@ const essenceGain = s => s.best < 30 ? 0 : Math.floor(((s.best - 20) / 5) ** 1.5
 function rebirth(s) {
   const g = essenceGain(s);
   if (!g) return s;
-  const {lv, xp, gold, stage, best, kills, up, since, mark} = newGame(); // chỉ những thứ này về đầu
-  const n = {...s, lv, xp, gold, stage, best, kills, up, since, mark, essence: s.essence + g, rebirths: s.rebirths + 1};
+  const {hlv, hxp, gold, stage, best, kills, up, since, mark} = newGame(); // chỉ những thứ này về đầu
+  const n = {...s, hlv, hxp, gold, stage, best, kills, up, since, mark, essence: s.essence + g, rebirths: s.rebirths + 1};
   newBattle(n);
   return n;
 }
 // Ván a đi xa hơn ván b? era tăng khi người chơi tự xóa hoặc nhập ván, để lựa chọn đó thắng ván cũ trên tài khoản.
 function ahead(a, b) {
-  for (const k of ['era', 'essence', 'best', 'lv', 'xp']) if (a[k] !== b[k]) return a[k] > b[k];
-  return false;
+  const sum = l => l.reduce((t, v) => t + v, 0), rank = s => [s.era, s.essence, s.best, maxLv(s), sum(s.hlv), sum(s.hxp)];
+  const x = rank(a), y = rank(b), i = x.findIndex((v, k) => v !== y[k]);
+  return i >= 0 && x[i] > y[i];
 }
-// Bản lưu gọn: món đồ thành mảng số, vì mỗi ván trên tài khoản chỉ được 8000 ký tự.
-const packItem = it => it && [it.sl, it.rar, it.lv, it.q, ...it.af.flat()];
+// Bản lưu gọn: món đồ thành chuỗi hệ 36, vì mỗi ván trên tài khoản chỉ được 8000 ký tự.
+// Thứ tự: vị trí, phẩm, q (2 chữ), từng dòng phụ (loại, giá trị 2 chữ), dấu chấm, cấp.
+const b36 = (n, w = 1) => n.toString(36).padStart(w, '0');
+const packItem = it => it && b36(it.sl) + b36(it.rar) + b36(it.q, 2) + it.af.map(([k, v]) => b36(k) + b36(v, 2)).join('') + '.' + b36(it.lv);
+function unpackItem(t) { // trả về mảng số như bản lưu v2; sai dạng thì trả về null
+  const m = typeof t === 'string' && /^(\w)(\w)(\w\w)((?:\w{3}){0,4})\.(\w{1,4})$/.exec(t), n = x => parseInt(x, 36);
+  return m ? [n(m[1]), n(m[2]), n(m[5]), n(m[3]), ...(m[4].match(/.{3}/g) ?? []).flatMap(a => [n(a[0]), n(a.slice(1))])] : null;
+}
 const pack = s => ({...s, b: undefined, bag: s.bag.map(packItem), gear: s.gear.map(g => g.map(packItem))});
 // Dựng lại ván chơi từ dữ liệu ngoài (localStorage, mã người khác gửi): chỉ nhận đúng kiểu,
 // vì các giá trị này được ghép vào HTML. Thiếu trường thì lấy mặc định, sai kiểu thì báo lỗi.
 function restore(d) {
-  if (d?.v !== 1 && d?.v !== 2) throw new Error('sai phiên bản');
+  if (![1, 2, 3].includes(d?.v)) throw new Error('sai phiên bản');
   const num = (v, def, min = 0, max = Infinity) => {
     if (v === undefined) return def;
     if (!Number.isFinite(v) || v < min || v > max) throw new Error('số không hợp lệ');
@@ -539,13 +566,12 @@ function restore(d) {
   const int = (v, min, max) => { if (!Number.isInteger(v) || v < min || v > max) throw new Error('mã không hợp lệ'); return v; };
   const s = newGame();
   for (const k in s) {
-    if (k !== 'v' && typeof s[k] === 'number') s[k] = num(d[k], s[k], ['lv', 'stage', 'best', 'topLv', 'top'].includes(k) ? 1 : k === 'kills' ? -100 : 0);
+    if (k !== 'v' && typeof s[k] === 'number') s[k] = num(d[k], s[k], ['stage', 'best', 'topLv', 'top'].includes(k) ? 1 : k === 'kills' ? -100 : 0);
     if (typeof s[k] === 'boolean') s[k] = !!(d[k] ?? s[k]);
   }
   for (const k in UPS) s.up[k] = num(d.up?.[k], 0, 0, UPS[k].max);
   for (const k in PETS) if (d.pets?.[k]) s.pets[k] = num(d.pets[k], 0, 1, PET_MAX);
   s.pet = Object.keys(s.pets).find(k => k === d.pet) ?? Object.keys(s.pets)[0] ?? null;
-  s.topLv = Math.max(s.topLv, s.lv);
   if (d.v === 1) { // ván thời con cáo: giữ tiến độ, đổi ba món cũ sang vị trí mới, tặng ngọc để lập đội
     s.top = s.best;
     s.gems = 1500 + 30 * Math.floor(s.best / 10);
@@ -554,22 +580,34 @@ function restore(d) {
     });
   } else {
     const item = a => {
+      if (d.v === 3) a = unpackItem(a);
       if (!Array.isArray(a) || a.length % 2 || a.length > 12) throw new Error('món đồ không hợp lệ');
       const af = [];
       for (let i = 4; i < a.length; i += 2) af.push([int(a[i], 0, AFFIX.length - 1), int(a[i + 1], 0, 99)]);
       return {sl: int(a[0], 0, SLOTS.length - 1), rar: int(a[1], 0, RARITY.length - 1), lv: int(a[2], 1, 1e5), q: int(a[3], 1, 200), af};
     };
     s.heroes = s.heroes.map((_, id) => int(d.heroes?.[id] ?? 0, 0, STAR_MAX));
-    s.team = s.team.map((_, i) => int(d.team?.[i] ?? -1, -1, NAMES.length - 1));
-    s.team = s.team.map((id, i) => id >= 0 && s.heroes[id] && s.team.indexOf(id) === i && i < openSlots(s) ? id : -1);
     if (!s.heroes.some(Boolean)) s.heroes[0] = 1;
-    if (s.team.every(id => id < 0)) autoTeam(s);
-    s.gear = s.gear.map((g, i) => g.map((_, sl) => {
-      const it = d.gear?.[i]?.[sl] ? item(d.gear[i][sl]) : null;
-      return it?.sl === sl ? it : null;
-    }));
+    const team = s.team.map((_, i) => int(d.team?.[i] ?? -1, -1, NAMES.length - 1));
+    const gear = (g, sl) => { const it = g?.[sl] ? item(g[sl]) : null; return it?.sl === sl ? it : null; };
     s.bag = (d.bag ?? []).slice(0, BAG).map(item);
+    if (d.v === 3) s.gear = s.gear.map((g, id) => g.map((_, sl) => gear(d.gear?.[id], sl)));
+    else team.forEach((id, i) => { // v2: đồ gắn với ô, trao cho người đang đứng ô đó; ô trống thì cất vào túi
+      const mine = id >= 0 && s.heroes[id] && team.indexOf(id) === i;
+      SLOTS.forEach((_, sl) => { const it = gear(d.gear?.[i], sl); if (mine) s.gear[id][sl] = it; else if (it) keep(s, it); });
+    });
+    s.team = team;
   }
+  if (d.v === 3) {
+    s.hlv = s.hlv.map((_, id) => int(d.hlv?.[id] ?? 1, 1, 1e5));
+    s.hxp = s.hxp.map((_, id) => num(d.hxp?.[id], 0));
+  } else { // trước v3 cả đội chung một cấp: ai đã có thì giữ nguyên cấp đó
+    const lv = int(d.lv ?? 1, 1, 1e5), xp = num(d.xp, 0);
+    s.heroes.forEach((n, id) => { if (n) { s.hlv[id] = lv; s.hxp[id] = xp; } });
+  }
+  s.topLv = Math.max(s.topLv, maxLv(s));
+  s.team = s.team.map((id, i) => id >= 0 && s.heroes[id] && s.team.indexOf(id) === i && i < openSlots(s) ? id : -1);
+  if (s.team.every(id => id < 0)) autoTeam(s);
   int(s.sellBelow, 0, RARITY.length - 1);
   newBattle(s);
   return s;
@@ -577,6 +615,7 @@ function restore(d) {
 </script>
 
 <script src="sprites.js"></script>
+<script src="scenes.js"></script>
 <script src="lang.js"></script>
 <script src="account.js"></script>
 <script>
@@ -608,6 +647,12 @@ function portrait(id) {
   x.drawImage(heroSprite(id), 4, 3, 56, 56, 0, 0, 112, 112);
   return k.toDataURL();
 }
+function petPortrait(kind) {
+  const k = document.createElement('canvas'), x = k.getContext('2d');
+  k.width = k.height = PW * 3; x.imageSmoothingEnabled = false;
+  x.drawImage(petSprite(kind), 0, 0, PW * 3, PH * 3);
+  return k.toDataURL();
+}
 // Vẽ bằng nét trơn vào khung w x h (gốc ở giữa cạnh dưới, chừa 6) rồi biến thành pixel. Chỉ vẽ lại khi key đổi.
 const arts = {};
 function pixelArt(name, key, w, h, paint) {
@@ -618,15 +663,6 @@ function pixelArt(name, key, w, h, paint) {
     c.translate(w / 2, h - 6); paint(); pixelate(a.k); c = main;
   }
   return a.k;
-}
-function drawPet(px, py) {
-  const col = PETS[S.pet].col;
-  oval(px, py, 15, 12, col); oval(px + 8, py - 13, 10, 9, col);
-  if (S.pet === 'cat') { tri(col, px, py - 17, px + 2, py - 29, px + 9, py - 21); tri(col, px + 10, py - 21, px + 17, py - 28, px + 17, py - 15); }
-  if (S.pet === 'rabbit') { oval(px + 4, py - 26, 3, 11, col, -0.2); oval(px + 13, py - 26, 3, 11, col, 0.2); }
-  if (S.pet === 'turtle') oval(px - 3, py - 4, 15, 11, '#3d7a55');
-  if (S.pet === 'owl') { oval(px - 8, py, 6, 10, '#7d5636', 0.4); oval(px + 10, py - 11, 2, 3, '#ffb347'); }
-  oval(px + 6, py - 14, 2, 2, '#ffe9a0'); oval(px + 13, py - 14, 2, 2, '#ffe9a0');
 }
 // Quái cao khoảng 60, gốc tọa độ ở chân, mặt quay sang trái.
 function drawMonster(kind, t) {
@@ -665,27 +701,26 @@ function drawMonster(kind, t) {
     c.fillStyle = '#ffd479'; c.fillRect(-26, -38 + y, 52, 4); c.fillRect(-4, -40 + y, 8, 11); eyes(-15, -45 + y, '#fff', 3); for (let i = 0; i < 3; i++) oval(-16 + i * 16, -58 + y - (t * 14 + i * 9) % 12, 3, 3, '#ffe9a0');
   }
 }
-const hpBar = (x, y, w, v, col) => { c.fillStyle = '#000a'; c.fillRect(x - w / 2, y, w, 5); c.fillStyle = col; c.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, v)), 5); };
+const hpBar = (x, y, w, v, col, h = 5) => { c.fillStyle = '#000a'; c.fillRect(x - w / 2, y, w, h); c.fillStyle = col; c.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, v)), h); };
+let view = {zone: null, from: null, at: 0};
 function draw(ms) {
-  const t = calm ? 0 : ms / 1000, tick10 = Math.floor(t * 10) / 10, // hình pixel đổi 10 khung mỗi giây
-     zone = Math.floor((S.stage - 1) / 10), b = S.b;
-  const hue = (232 + zone * 47) % 360; // mỗi 10 ải đổi một vùng trời
-  const sky = c.createLinearGradient(0, 0, 0, 300);
-  sky.addColorStop(0, `hsl(${hue} 45% 12%)`); sky.addColorStop(1, `hsl(${hue + 30} 40% 30%)`);
-  c.fillStyle = sky; c.fillRect(0, 0, 560, 300);
-  oval(485, 45, 22, 22, '#fdf1c7');
-  for (let i = 0; i < 30; i++) oval((i * 97) % 560, (i * 41) % 110, 1.2, 1.2, `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t + i)})`);
-  for (const [speed, h, l, gap] of [[4, 110, 18, 60], [10, 80, 11, 85]]) {
-    const off = (t * speed) % gap;
-    for (let x = -off; x < 620; x += gap) tri(`hsl(${hue} 35% ${l}%)`, x - gap * 0.6, 205, x, 205 - h, x + gap * 0.6, 205);
+  const t = calm ? 0 : ms / 1000, tick10 = Math.floor(t * 10) / 10, b = S.b; // hình pixel đổi 10 khung mỗi giây
+  const zone = Math.floor((S.stage - 1) / 10);
+  if (zone !== view.zone) view = {zone, from: view.zone, at: ms};
+  const mixed = calm || view.from === null ? 1 : Math.min(1, (ms - view.at) / 900); // sang vùng mới thì cảnh cũ mờ dần
+  const paintZone = n => drawScene(c, n % SCENES.length, Math.floor(n / SCENES.length), t);
+  if (mixed < 1) paintZone(view.from);
+  c.globalAlpha = mixed; paintZone(zone); c.globalAlpha = 1;
+  if (isBoss(S.stage)) { // ải trùm: viền đỏ
+    const g = c.createRadialGradient(280, 170, 150, 280, 170, 340);
+    g.addColorStop(0, 'rgba(160,10,40,0)'); g.addColorStop(1, 'rgba(160,10,40,.5)'); c.fillStyle = g; c.fillRect(0, 0, 560, 300);
   }
-  c.fillStyle = `hsl(${hue} 30% 9%)`; c.fillRect(0, 195, 560, 105);
 
   // cột đèn cả đội đang giữ
-  const glow = c.createRadialGradient(150, 150, 5, 150, 150, 190);
-  glow.addColorStop(0, 'rgba(255,200,100,.5)'); glow.addColorStop(1, 'rgba(255,200,100,0)');
-  c.fillStyle = glow; c.fillRect(0, 0, 350, 300);
-  line('#6b4d33', 5, 150, 205, 150, 128, 162, 122); oval(162, 138, 9, 12, '#ffd479'); oval(162, 138, 4, 6, '#fff6d0');
+  const glow = c.createRadialGradient(166, 150, 5, 166, 150, 180 + 6 * Math.sin(t * 3) + 3 * Math.sin(t * 7.3));
+  glow.addColorStop(0, 'rgba(255,205,110,.55)'); glow.addColorStop(1, 'rgba(255,200,100,0)');
+  c.fillStyle = glow; c.fillRect(0, 0, 360, 300);
+  c.drawImage(lamp(), 138, 123);
 
   // quái
   const e = b.enemy;
@@ -713,15 +748,18 @@ function draw(ms) {
     c.globalAlpha = up ? (flash[i] > 0.6 ? 0.6 : 1) : 0.3;
     c.drawImage(heroSprite(id, Math.floor(t * 2 + i * 0.4) % 2, up ? swing[i] : 0), Math.round(x + swing[i] * 8) - FOOT_X, y - FOOT_Y);
     c.globalAlpha = 1;
-    if (up) hpBar(x, y - 58, 30, b.hp[i], '#7fe0a0');
+    if (up) { hpBar(x, y - 60, 30, b.hp[i], '#7fe0a0', 4); hpBar(x, y - 56, 30, xpPart(id), '#ffd479', 2); }
     if (b.shield > 0) { c.strokeStyle = '#9fd4ff88'; c.lineWidth = 2; c.beginPath(); c.ellipse(x + 2, y - 25, 24, 31, 0, 0, 7); c.stroke(); }
     if (b.rally > 0 && up) tri('#ffd479', x - 5, y - 61, x, y - 68, x + 5, y - 61);
     swing[i] *= 0.85; flash[i] *= 0.9;
   }
-  if (S.pet) c.drawImage(pixelArt('pet', S.pet + tick10, 60, 60, () => drawPet(-2, -12 + Math.sin(tick10 * 3 + 1) * 2)), 284, 244);
+  if (S.pet) {
+    oval(318, 284, 13, 4, '#0006');
+    c.drawImage(petSprite(S.pet, Math.floor(t * 2) % 2), Math.round(318 - PW / 2 + hop * 10), Math.round(286 - PH - Math.sin(hop * Math.PI) * 9));
+    hop *= 0.88;
+  }
 
-  for (let i = 0; i < 14; i++)
-    oval((i * 131 + t * 9 * (1 + i % 3)) % 560, 160 + (i * 53) % 110 + Math.sin(t + i) * 10, 2, 2, `rgba(255,235,140,${0.4 + 0.4 * Math.sin(t * 2 + i)})`);
+  drawBits(c, zone % SCENES.length, t);
   c.textAlign = 'center';
   for (const f of fx) {
     c.globalAlpha = Math.max(0, Math.min(1, f.t)); c.font = `bold ${f.z}px system-ui`;
@@ -737,7 +775,7 @@ const KEY = 'cao-giu-den';
 const fmt = n => n < 1000 ? String(Math.floor(n)) :
   new Intl.NumberFormat('en', {notation: n < 1e15 ? 'compact' : 'scientific', maximumFractionDigits: 1}).format(n);
 let owner = null; // mã tài khoản của ván trên máy, null là chưa thuộc ai
-let S = newGame(), last = Date.now(), savedAt = 0, fx = [], swing = Array(TEAM).fill(0), flash = Array(TEAM).fill(0);
+let S = newGame(), last = Date.now(), savedAt = 0, fx = [], swing = Array(TEAM).fill(0), flash = Array(TEAM).fill(0), hop = 0; // hop: thú nhảy lên khi ra đòn
 
 function log(html) {
   const p = document.createElement('div');
@@ -745,19 +783,21 @@ function log(html) {
   while ($('log').children.length > 4) $('log').lastChild.remove();
 }
 const itemName = it => `<span class="r${it.rar}">${T('{0} {1}', T(SLOTS[it.sl].name), T(RARITY[it.rar]))}</span>`;
+const xpPart = id => S.hxp[id] / xpNeed(S.hlv[id]);
 const heroName = id => `<span class="t${tierOf(id)}">${T(NAMES[id])}</span>`;
 function onEvent(type, d) {
   if (type === 'hit') {
-    if (d.i >= 0) swing[d.i] = 1;
+    if (d.i >= 0) swing[d.i] = 1; else hop = 1;
     fx.push({x: 385 + Math.random() * 110, y: 215 + Math.random() * 45, t: 1, s: fmt(d.dmg), c: d.i < 0 ? '#9fe8ff' : d.crit ? '#ffc15e' : '#fff', z: d.crit ? 17 : 12});
   }
   if (type === 'hurt') { flash[d.i] = 1; fx.push({x: POS[d.i][0], y: POS[d.i][1] - 48, t: 1, s: '-' + fmt(d.dmg), c: '#ff8a8a', z: 11}); }
   if (type === 'skill') fx.push({x: POS[d.i][0], y: POS[d.i][1] - 58, t: 1.3, s: T(RACES[d.race].skill), c: '#ffd479', z: 13});
+  if (type === 'level') fx.push({x: POS[d.i][0], y: POS[d.i][1] - 62, t: 1.3, s: T('Cấp {0}', d.lv), c: '#fff2a8', z: 12});
   if (type === 'rebirth') log(T('🔥 Tái sinh! Tinh hoa: {0}', fmt(d)));
   if (type === 'pet') log(T(S.pets[d] > 1 ? '🐾 {0} lên cấp {1}!' : '🐾 {0} nhập đội!', T(PETS[d].name), S.pets[d]));
   if (type === 'slot') log(T('🔓 Mở ô đội hình thứ {0}', d));
   if (type === 'gems' && d > 1) log(T('💎 Hạ trùm, nhận {0} ngọc', d));
-  if (type === 'drop' && d.it.rar >= 2) log(`${SLOT_ICO[d.it.sl]} ${T(d.at >= 0 ? 'Rớt {0}, {1} mặc luôn' : 'Rớt {0}', itemName(d.it), T(NAMES[S.team[d.at]] ?? ''))}`);
+  if (type === 'drop' && d.it.rar >= 2) log(`${SLOT_ICO[d.it.sl]} ${T(d.at >= 0 ? 'Rớt {0}, {1} mặc luôn' : 'Rớt {0}', itemName(d.it), T(NAMES[d.at] ?? ''))}`);
   if (type === 'chest') log(T('🎁 Hạ Rương chạy: thêm vàng, đồ và 3 ngọc!'));
   if (type === 'flee') log(T('💨 Rương chạy trốn mất rồi.'));
   if (type === 'revive') fx.push({x: 440, y: 205, t: 1.3, s: T('Sống lại!'), c: '#d8f5c0', z: 14});
@@ -782,6 +822,7 @@ function load() {
   try {
     const d = JSON.parse(raw);
     apply(d); owner = typeof d.owner === 'string' ? d.owner : null;
+    if (d.s.v === 2) { localStorage.setItem(KEY + '-v2', raw); log(T('🎁 Bản mới: mỗi nhân vật có cấp, kinh nghiệm và trang bị riêng.')); }
     if (d.s.v === 1) { localStorage.setItem(KEY + '-v1', raw); log(T('🎁 Bản mới: lập đội hình! Bạn được tặng {0} ngọc để quay nhân vật.', S.gems)); }
   } catch { localStorage.setItem(KEY + '-hong', raw); log(T('Bản lưu bị lỗi, đã cất riêng và bắt đầu mới.')); }
 }
@@ -804,16 +845,24 @@ function tick() {
 
 // ---- giao diện ----
 const SLOT_ICO = ['⚔️', '🧤', '🪖', '🥋', '🥾', '💍'];
-const ICON = {atk: '🏮', hp: '🧥', spd: '👟', crit: '👁️', cat: '🐈', turtle: '🐢', rabbit: '🐇', owl: '🦉'};
+const ICON = {atk: '🏮', hp: '🧥', spd: '👟', crit: '👁️'};
+for (const k in PETS) ICON[k] = `<img src="${petPortrait(k)}" alt="" width="60" height="60">`;
 const COIN = `<i class="coin" aria-label="${T('vàng')}"></i>`;
 const item = (k, body, side = '', off = false) =>
-  `<div class="item${off ? ' off' : ''}"><div class="ico" aria-hidden="true">${ICON[k]}</div><div class="grow">${body}</div>${side}</div>`;
+  `<div class="item${k in PETS ? ' pet' : ''}${off ? ' off' : ''}"><div class="ico" aria-hidden="true">${ICON[k]}</div><div class="grow">${body}</div>${side}</div>`;
 const EFFECT = {atk: '+8% công', hp: '+8% máu', spd: '+2% tốc đánh', crit: '+0.5% chí mạng'};
 for (const k in UPS) {
   $('ups').insertAdjacentHTML('beforeend', item(k, `<b>${T(UPS[k].name)}</b><br><small id="l-${k}"></small>`, `<button id="b-${k}"></button>`));
   $('b-' + k).onclick = () => { buy(S, k); render(); };
 }
 const stars = n => `<span class="stars" aria-label="${T('{0} sao', n)}">★${n}</span>`;
+// Chữ cấp và thanh kinh nghiệm. render() cập nhật tại chỗ, để ô không bị dựng lại giữa lúc bấm.
+const lvBar = id => `<small data-lv="${id}"></small><i class="bar"><i data-xp="${id}"></i></i>`;
+function paintXp() {
+  for (const e of document.querySelectorAll('[data-lv]')) { const t = T('Cấp {0}', S.hlv[e.dataset.lv]); if (e.textContent !== t) e.textContent = t; }
+  for (const e of document.querySelectorAll('[data-xp]')) e.style.width = 100 * xpPart(e.dataset.xp) + '%';
+  for (const e of document.querySelectorAll('[data-xpt]')) { const id = e.dataset.xpt; e.textContent = `${T('Kinh nghiệm')} ${fmt(S.hxp[id])}/${fmt(xpNeed(S.hlv[id]))}`; }
+}
 const portraits = {};
 const face = id => `<img src="${portraits[id] ??= portrait(id)}" alt="" width="56" height="56">`;
 const gearCell = (it, attr, sl) => `<button class="cell ${it ? 'b' + it.rar : 'empty'}" ${attr} aria-label="${it ? `${T('{0} {1}', T(SLOTS[it.sl].name), T(RARITY[it.rar]))} ${T('Cấp {0}', it.lv)}` : `${T(SLOTS[sl].name)}: ${T('trống')}`}">${SLOT_ICO[it ? it.sl : sl]}${it ? `<small>${it.lv}</small>` : ''}</button>`;
@@ -834,15 +883,12 @@ function render() {
   set('gold', `${COIN} ${fmt(S.gold)}`);
   set('gems', `💎 ${fmt(S.gems)}`);
   set('ess', `🔥 ${fmt(S.essence)}`);
-  set('lvchip', T('Cấp {0}', S.lv));
-  set('lv', `${T('Kinh nghiệm')} ${fmt(S.xp)}/${fmt(xpNeed(S.lv))}`);
   set('mode', T(!S.push ? 'Đang cày tại chỗ' : S.kills < 0 ? 'Đang cày lại sức' : 'Đang tiến lên'));
-  $('xp').style.width = 100 * S.xp / xpNeed(S.lv) + '%';
   set('power', `${T('Lực chiến')} <b>${fmt(st.power)}</b>`);
   set('team', S.team.map((id, i) => i >= open
     ? `<button class="hero locked" disabled>🔒<small>${T('Cấp {0}', SLOT_LV[i])}</small></button>`
     : id < 0 ? `<button class="hero" data-slot="${i}">＋<small>${T('Ô trống')}</small></button>`
-    : `<button class="hero h${tierOf(id)}" data-slot="${i}">${face(id)}${stars(S.heroes[id])}<span>${T(NAMES[id])}</span><small>${T(RACES[raceOf(id)].name)}</small></button>`).join(''));
+    : `<button class="hero h${tierOf(id)}" data-slot="${i}">${face(id)}${stars(S.heroes[id])}<span>${T(NAMES[id])}</span>${lvBar(id)}</button>`).join(''));
   $('pull1').disabled = S.gems < PULL; $('pull10').disabled = S.gems < PULL10;
   set('pity', T('Chắc chắn có Sử thi trở lên trong {0} lượt, Huyền thoại trong {1} lượt.', PITY_EPIC - S.pityEpic, PITY_LEGEND - S.pityLegend));
   $('t-gacha').classList.toggle('dot', S.gems >= (S.pulls < 5 ? PULL : PULL10));
@@ -851,12 +897,12 @@ function render() {
   set('heroes', [3, 2, 1, 0].map(t => {
     const ids = RACES.map((_, r) => r * 4 + t);
     return `<section class="tier h${t}"><h3 class="t${t}">${T(TIERS[t])} <small>${ids.filter(id => S.heroes[id]).length}/${ids.length}</small></h3><div>${ids.map(id =>
-      `<div class="${S.heroes[id] ? '' : 'miss'}">${face(id)}${S.heroes[id] ? stars(S.heroes[id]) : ''}<b>${T(NAMES[id])}</b><small>${T(RACES[raceOf(id)].name)}</small></div>`).join('')}</div></section>`;
+      S.heroes[id] ? `<button data-view="${id}">${face(id)}${stars(S.heroes[id])}<b>${T(NAMES[id])}</b><small data-lv="${id}"></small></button>`
+        : `<div class="miss">${face(id)}<b>${T(NAMES[id])}</b><small>${T(RACES[raceOf(id)].name)}</small></div>`).join('')}</div></section>`;
   }).join(''));
   set('bagcount', `${T('Túi đồ')} <b>${S.bag.length}/${BAG}</b>`);
   set('bag', S.bag.map((it, i) => ({it, i})).sort((a, b) => b.it.rar - a.it.rar || a.it.sl - b.it.sl || b.it.lv - a.it.lv)
     .map(({it, i}) => gearCell(it, `data-bag="${i}"`)).join('') || `<small>${T('Túi trống. Đánh quái sẽ rớt đồ.')}</small>`);
-  $('best').disabled = !S.bag.length;
   for (const k in UPS) {
     set('l-' + k, `${T('Bậc {0}', S.up[k])} · ${T(EFFECT[k])}`);
     set('b-' + k, maxed(S, k) ? T('Tối đa') : `${COIN} ${fmt(cost(S, k))}`);
@@ -874,6 +920,7 @@ function render() {
   $('t-re').classList.toggle('dot', g > S.essence * 0.2);
   for (const k of ['auto', 'push', 'autoRe', 'autoGear']) $(k).checked = S[k];
   $('sellbelow').value = S.sellBelow;
+  paintXp();
 }
 const tabs = [...document.querySelectorAll('[role=tab]')];
 function openTab(t) {
@@ -890,25 +937,31 @@ tabs.forEach((t, i) => {
   };
 });
 
-// Hộp thoại một ô đội hình: chỉ số, trang bị, đổi nhân vật
-let slotAt = 0;
-function openSlot(i) {
-  slotAt = i;
-  const id = S.team[i], h = teamStats(S).list[i], r = id >= 0 && RACES[raceOf(id)];
-  $('slotbody').innerHTML = (h ? `<div class="item left">${face(id)}<div class="grow"><b>${heroName(id)}</b> ${stars(S.heroes[id])}<br><small>${T(r.name)} · ${T(TIERS[tierOf(id)])}</small></div></div>
+// Hộp thoại một nhân vật: cấp, chỉ số, trang bị riêng. Mở từ ô đội hình thì có thêm phần đổi người.
+let slotAt = -1, heroAt = -1;
+function openHero(id, i = S.team.indexOf(id)) {
+  slotAt = i; heroAt = id;
+  const h = id >= 0 && heroStats(S, id), r = id >= 0 && RACES[raceOf(id)];
+  const others = S.heroes.map((n, x) => ({n, x})).filter(o => o.n && o.x !== id).sort((a, b) => tierOf(b.x) - tierOf(a.x) || b.n - a.n);
+  $('slotbody').innerHTML = (h ? `<div class="item left">${face(id)}<div class="grow"><b>${heroName(id)}</b> ${stars(S.heroes[id])} <b data-lv="${id}"></b><br><small>${T(r.name)} · ${T(TIERS[tierOf(id)])}</small><i class="bar"><i data-xp="${id}"></i></i><small data-xpt="${id}"></small></div></div>
     <div class="mini"><div><small>${T('Công')}</small><b>${fmt(h.atk)}</b></div><div><small>${T('Máu')}</small><b>${fmt(h.hp)}</b></div><div><small>${T('Đòn/giây')}</small><b>${h.speed.toFixed(2)}</b></div><div><small>${T('Chí mạng')}</small><b>${(h.crit * 100).toFixed(0)}%</b></div></div>
-    <p class="left"><small><b>${T(r.skill)}</b> (${T('{0} giây', r.cd)}): ${T(r.text)}</small></p>` : `<p>${T('Ô đang trống. Chọn nhân vật bên dưới.')}</p>`)
-    + `<div class="cells">${S.gear[i].map((it, sl) => gearCell(it, `data-gear="${sl}"`, sl)).join('')}</div>
-    <p class="left"><small>${T('Trang bị gắn với ô: đổi nhân vật thì đồ ở lại.')}</small></p>
-    <div class="herogrid pick">${S.heroes.map((n, x) => ({n, x})).filter(o => o.n && o.x !== id).sort((a, b) => tierOf(b.x) - tierOf(a.x) || b.n - a.n)
-      .map(({n, x}) => `<button class="hero h${tierOf(x)}" data-hero="${x}">${face(x)}${stars(n)}<span>${T(NAMES[x])}</span><small>${T(S.team.includes(x) ? 'đổi chỗ' : RACES[raceOf(x)].name)}</small></button>`).join('') || `<small>${T('Chưa có ai khác. Hãy quay thêm nhân vật.')}</small>`}</div>`;
+    <p class="left"><small><b>${T(r.skill)}</b> (${T('{0} giây', r.cd)}): ${T(r.text)}</small></p>
+    <div class="row left"><h2>${T('Trang bị của {0}', T(NAMES[id]))}</h2>${i >= 0 ? `<button data-best>${T('Mặc đồ tốt nhất')}</button>` : ''}</div>
+    <div class="cells">${S.gear[id].map((it, sl) => gearCell(it, `data-gear="${sl}"`, sl)).join('')}</div>
+    <p class="left"><small>${T('Cấp và trang bị đi theo nhân vật, kể cả khi rời đội.')}</small></p>` : `<p>${T('Ô đang trống. Chọn nhân vật bên dưới.')}</p>`)
+    + (i < 0 ? '' : `<h2 class="left">${T('Đổi người')}</h2><div class="herogrid pick">${others.map(({n, x}) =>
+      `<button class="hero h${tierOf(x)}" data-hero="${x}">${face(x)}${stars(n)}<span>${T(NAMES[x])}</span><small ${S.team.includes(x) ? '' : `data-lv="${x}"`}>${S.team.includes(x) ? T('đổi chỗ') : ''}</small></button>`).join('') || `<small>${T('Chưa có ai khác. Hãy quay thêm nhân vật.')}</small>`}</div>`);
+  paintXp();
   if (!$('slotbox').open) $('slotbox').showModal();
 }
-$('team').onclick = e => { const b = e.target.closest('[data-slot]'); if (b) openSlot(+b.dataset.slot); };
+$('team').onclick = e => { const b = e.target.closest('[data-slot]'); if (b) openHero(S.team[b.dataset.slot], +b.dataset.slot); };
+$('heroes').onclick = e => { const b = e.target.closest('[data-view]'); if (b) openHero(+b.dataset.view); };
+const dressBest = () => { const n = equipBest(S); log(n ? T('Đã mặc {0} món tốt hơn.', n) : T('Đội đang mặc đồ tốt nhất rồi.')); save(); render(); };
 $('slotbody').onclick = e => {
   const hero = e.target.closest('[data-hero]'), gear = e.target.closest('[data-gear]');
-  if (hero) { place(S, slotAt, +hero.dataset.hero); save(); render(); openSlot(slotAt); }
-  if (gear && S.gear[slotAt][gear.dataset.gear]) openItem(S.gear[slotAt][gear.dataset.gear], slotAt);
+  if (hero) { place(S, slotAt, +hero.dataset.hero); save(); render(); openHero(S.team[slotAt], slotAt); }
+  if (e.target.closest('[data-best]')) { dressBest(); openHero(heroAt, slotAt); }
+  if (gear && S.gear[heroAt][gear.dataset.gear]) openItem(S.gear[heroAt][gear.dataset.gear], heroAt);
 };
 // Hộp thoại một món đồ. Giữ chính món đồ chứ không giữ số thứ tự, vì túi vẫn đổi khi đang đánh.
 let picked = null, wornAt = -1;
@@ -916,10 +969,10 @@ function openItem(it, at = -1) {
   picked = it; wornAt = at;
   const own = score(it);
   $('itembody').innerHTML = `<h2>${SLOT_ICO[it.sl]} ${itemName(it)}</h2><small>${T('Cấp {0}', it.lv)}</small>${itemStats(it)}` + (at >= 0 ? `<button data-off>${T('Tháo ra túi')}</button>`
-    : `<p><small>${T('Bấm để mặc cho (so với món đang mặc):')}</small></p><div class="wear">${S.team.map((id, i) => {
+    : `<p><small>${T('Bấm để mặc cho (so với món đang mặc):')}</small></p><div class="wear">${S.team.map(id => {
       if (id < 0) return '';
-      const cur = score(S.gear[i][it.sl]), d = cur ? Math.round((own / cur - 1) * 100) : null;
-      return `<button data-wear="${i}">${face(id)}<span>${T(NAMES[id])}</span><small class="${d === null || d > 0 ? 'r1' : 'bad'}">${d === null ? T('trống') : d > 999 ? '+999%' : (d > 0 ? '+' : '') + d + '%'}</small></button>`;
+      const cur = score(S.gear[id][it.sl]), d = cur ? Math.round((own / cur - 1) * 100) : null;
+      return `<button data-wear="${id}">${face(id)}<span>${T(NAMES[id])}</span><small class="${d === null || d > 0 ? 'r1' : 'bad'}">${d === null ? T('trống') : d > 999 ? '+999%' : (d > 0 ? '+' : '') + d + '%'}</small></button>`;
     }).join('')}</div><button data-sell class="ghost">${T('Bán {0}', `${COIN} ${fmt(price(it))}`)}</button>`);
   if (!$('itembox').open) $('itembox').showModal();
 }
@@ -932,7 +985,7 @@ $('itembody').onclick = e => {
   else if (e.target.closest('[data-sell]')) { if (at >= 0) sell(S, at); }
   else return;
   $('itembox').close(); save(); render();
-  if ($('slotbox').open) openSlot(slotAt);
+  if ($('slotbox').open) openHero(heroAt, slotAt);
 };
 
 function doPull(n) {
@@ -948,7 +1001,7 @@ function doPull(n) {
 $('pull1').onclick = () => doPull(1);
 $('pull10').onclick = () => doPull(10);
 $('autoteam').onclick = () => { autoTeam(S); save(); render(); };
-$('best').onclick = () => { const n = equipBest(S); log(n ? T('Đã mặc {0} món tốt hơn.', n) : T('Đội đang mặc đồ tốt nhất rồi.')); save(); render(); };
+$('best').onclick = dressBest;
 $('sellbelow').onchange = e => { S.sellBelow = +e.target.value; save(); };
 for (const k of ['auto', 'autoRe', 'autoGear']) $(k).onchange = e => { S[k] = e.target.checked; save(); };
 $('push').onchange = e => { S.push = e.target.checked; S.kills = 0; save(); };
@@ -970,7 +1023,7 @@ $('import').onclick = () => {
   try { d = JSON.parse(atob($('incode').value)); next = restore(d.s); if (!Number.isFinite(d.at)) throw 0; }
   catch { $('savemsg').textContent = T('Mã không đúng hoặc bị thiếu. Tiến độ hiện tại vẫn nguyên.'); return; }
   if (!confirm(T('Thay ván hiện tại (cấp {0}, ải {1}, tinh hoa {2}) bằng ván trong mã (cấp {3}, ải {4}, tinh hoa {5})? Ván hiện tại sẽ mất.',
-    S.lv, S.best, fmt(S.essence), next.lv, next.best, fmt(next.essence)))) return;
+    maxLv(S), S.best, fmt(S.essence), maxLv(next), next.best, fmt(next.essence)))) return;
   const era = Math.max(S.era, next.era) + 1;
   apply(d); S.era = era; save(); $('savebox').close(); log(T('💾 Đã nhập bản lưu.')); render();
 };

@@ -4,7 +4,7 @@ const html = require('fs').readFileSync(__dirname + '/index.html', 'utf8');
 const core = html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
 const G = new Function(core + `return {newGame, advance, rebirth, essenceGain, buy, step, OFFLINE_CAP, PETS, restore, pack, ahead, pull, place, autoTeam,
   openSlots, heroStats, teamStats, makeItem, stash, sell, equip, unequip, autoEquip, equipBest, score, price, SLOTS, RARITY, AFFIX, BAG, TEAM, NAMES, RACES, SLOT_LV,
-  STAR_MAX, PITY_EPIC, PITY_LEGEND, tierOf, raceOf, changed, MONSTERS, ZONES, zoneOf};`)();
+  maxLv, xpNeed, STAR_MAX, PITY_EPIC, PITY_LEGEND, tierOf, raceOf, changed, MONSTERS, ZONES, zoneOf};`)();
 
 let seed = 1;
 const rng = () => { // mulberry32: cho kết quả giống nhau mỗi lần chạy
@@ -24,7 +24,7 @@ function run(label, s, marks) {
       G.advance(s, d * 60, rng); done += d;
       while (s.gems >= (s.pulls < 5 ? 100 : 900)) { G.pull(s, s.pulls < 5 ? 1 : 10, rng); G.autoTeam(s); }
     }
-    console.log(label, `${m}p: ải ${s.best}, cấp ${s.lv}, ${G.openSlots(s)} ô, ${s.pulls} lượt quay, ${s.heroes.filter(Boolean).length} nhân vật, tái sinh ${s.rebirths}`);
+    console.log(label, `${m}p: ải ${s.best}, cấp ${s.team.filter(x => x >= 0).map(x => s.hlv[x]).join('/')}, ${G.openSlots(s)} ô, ${s.pulls} lượt quay, ${s.heroes.filter(Boolean).length} nhân vật, tái sinh ${s.rebirths}`);
     assert(Number.isFinite(s.gold) && Number.isFinite(G.teamStats(s).power), 'không tràn số');
   }
   return s;
@@ -41,7 +41,7 @@ assert(!G.buy(G.newGame(), 'atk'), 'không đủ vàng thì không mua được'
 { const s = G.newGame(); assert.strictEqual(G.rebirth(s), s, 'chưa tới ải 30 thì không tái sinh'); }
 assert(G.advance(G.newGame(), 1e9, rng) <= G.OFFLINE_CAP, 'bù offline phải có trần');
 const r = G.rebirth(one);
-assert(r.essence > 0 && r.stage === 1 && r.lv === 1 && r.gold === 0 && r.up.atk === 0);
+assert(r.essence > 0 && r.stage === 1 && G.maxLv(r) === 1 && r.gold === 0 && r.up.atk === 0);
 for (const f of ['heroes', 'team', 'gear', 'bag', 'gems', 'pets', 'topLv', 'top']) assert.deepStrictEqual(r[f], one[f], 'tái sinh giữ ' + f);
 
 // ---- quay thưởng ----
@@ -96,35 +96,53 @@ for (let race = 0; race < G.RACES.length; race++) { // chủng tộc nào cũng 
   s.sellBelow = 0; const top = G.SLOTS.map((_, sl) => Math.max(0, ...s.bag.filter(i => i.sl === sl).map(G.score)));
   G.equipBest(s); G.SLOTS.forEach((_, sl) => assert.strictEqual(G.score(s.gear[0][sl]), top[sl], 'mặc món mạnh nhất'));
 }
+// ---- cấp và đồ riêng từng người ----
+{
+  const s = G.newGame(); s.heroes[4] = s.heroes[8] = 1; G.place(s, 1, 4); s.gear[0][0] = G.makeItem(1, rng); s.gear[0][0].sl = 0;
+  const alone = wire(G.heroStats(s, 4)); s.gear[0][0].q = 999; s.hlv[0] = 50; G.changed(s);
+  assert.deepStrictEqual(wire(G.heroStats(s, 4)), alone, 'đồ và cấp của người này không cộng cho người kia');
+  s.hlv[0] = 1; s.b.hp[1] = 0; s.b.enemy = {kind: 'slime', hp: 0, max: 1, atk: 0, t: 0}; G.step(s, 0.1, rng);
+  assert(s.hxp[0] === 15 && s.hxp[4] === 3 && s.hxp[8] === 0, 'kết liễu được gấp 3, gục được một nửa, ngoài đội không có');
+  const it = s.gear[0][0]; G.place(s, 0, 8);
+  assert(s.gear[0][0] === it && !s.gear[8][0], 'rời đội vẫn giữ đồ của mình');
+  s.gear[4][0] = null; const n = s.bag.length; assert(G.equipBest(s) >= 1 && [...s.gear[4], ...s.gear[8]].includes(it) && s.bag.length === n, 'mặc đồ tốt nhất thì đổi được với người ngoài đội');
+}
 // ---- bản lưu ----
 {
   const back = G.restore(wire(G.pack(a)));
   for (const f of Object.keys(a)) if (f !== 'b') assert.deepStrictEqual(back[f], a[f], 'giữ ' + f);
-  const full = G.rebirth(one); full.autoRe = true; full.topLv = 1e4; full.gold = full.xp = 1.234e60; full.heroes = full.heroes.map(() => 10); full.pets = {cat: 20, turtle: 20, rabbit: 20, owl: 20};
+  const full = G.rebirth(one); full.autoRe = true; full.topLv = 1e4; full.gold = 1.234e60; full.hlv = full.hlv.map(() => 12345); full.hxp = full.hxp.map(() => 1.234e60); full.heroes = full.heroes.map(() => 10); full.pets = {cat: 20, turtle: 20, rabbit: 20, owl: 20};
   G.autoTeam(full); const big = sl => ({sl, rar: 5, lv: 12345, q: 115, af: [[0, 24], [1, 24], [2, 12], [3, 8]]});
   full.gear = full.gear.map(g => g.map((_, sl) => big(sl))); full.bag = Array.from({length: G.BAG}, () => big(5));
   // Supabase giới hạn 8000 ký tự, đo theo cách jsonb viết ra (có dấu cách, số viết đủ chữ số)
   const size = JSON.stringify({s: G.pack(full), at: Date.now()}, (k, v) => v === 1.234e60 ? '9'.repeat(61) : v).replace(/[,:]/g, '$& ').length;
   console.log('bản lưu lớn nhất:', size, 'ký tự'); assert(size < 7500);
 
+  // v2: cả đội chung cấp, đồ gắn với ô
+  const old = G.restore({v: 2, lv: 40, xp: 7, best: 60, topLv: 40, heroes: [1, 0, 0, 0, 2, 0, 0, 0, 1], team: [4, -1, 0], gear: [[[0, 2, 50, 100, 0, 9]], [null, [1, 1, 40, 90]], [[0, 0, 30, 100]]], bag: [[3, 1, 9, 100, 1, 5]]});
+  assert(old.hlv[4] === 40 && old.hlv[0] === 40 && old.hlv[8] === 40 && old.hlv[1] === 1 && old.hxp[0] === 7 && old.topLv === 40);
+  assert(old.gear[4][0].lv === 50 && old.gear[0][0].lv === 30 && old.gear[4][0].af[0][1] === 9, 'đồ theo người đang đứng ô');
+  assert(old.bag.length === 2 && old.bag.some(i => i.sl === 1 && i.lv === 40), 'đồ ở ô trống về túi');
+  assert.deepStrictEqual(wire(G.restore(wire(G.pack(old)))), wire(old));
+
   // ván thời con cáo
   const v1 = {v: 1, lv: 78, xp: 5, gold: 1e6, stage: 97, best: 97, kills: 3, up: {atk: 60, hp: 60, spd: 50, crit: 80}, essence: 7, rebirths: 1, era: 2,
     gear: {weapon: {slot: 'weapon', rar: 2, power: 9e4}, armor: null, charm: {slot: 'charm', rar: 4, power: 5}}, pets: {owl: 3}, pet: 'owl', sk: {flare: 1}, boost: 0, auto: false};
   const m = G.restore(v1);
-  assert(m.best === 97 && m.essence === 7 && m.era === 2 && m.pet === 'owl' && m.auto === false && m.topLv === 78 && m.gems > 1500);
+  assert(m.best === 97 && m.essence === 7 && m.era === 2 && m.pet === 'owl' && m.auto === false && m.topLv === 78 && m.hlv[0] === 78 && m.hlv[1] === 1 && m.gems > 1500);
   assert(m.gear[0][0].rar === 2 && m.gear[0][5].rar === 4 && !m.gear[0][3] && G.openSlots(m) === 7);
   G.pull(m, 10, rng); G.advance(m, 1800, rng); console.log('ván cũ ải 97 sau 30 phút:', m.stage); assert(m.stage > 40, 'ván cũ chơi tiếp được');
 
   const evil = '<img src=x onerror=alert(1)>', ok = wire(G.pack(a));
-  for (const bad of [{v: 9}, {stage: evil}, {gold: null}, {lv: 0}, {up: {atk: evil}}, {pets: {cat: 99}}, {heroes: [evil]}, {heroes: [11]}, {team: [evil]}, {team: [99]}, {sellBelow: 1.5},
-    {bag: [evil]}, {bag: [[0, 9, 1, 100]]}, {bag: [[0, 1, evil, 100]]}, {bag: [[0, 1, 1, 100, 7, 1]]}, {bag: [[0, 1, 1, 100, 1]]}, {bag: [{}]}])
+  for (const bad of [{v: 9}, {stage: evil}, {gold: null}, {hlv: [0]}, {hlv: [evil]}, {hxp: [evil]}, {hxp: [-1]}, {up: {atk: evil}}, {pets: {cat: 99}}, {heroes: [evil]}, {heroes: [11]}, {team: [evil]}, {team: [99]}, {sellBelow: 1.5},
+    {bag: [evil]}, {bag: ['092s.1']}, {bag: ['012s.' + evil]}, {bag: ['012s701.1']}, {bag: ['012s1.1']}, {bag: ['012s.']}, {bag: [[0, 1, 1, 100]]}, {bag: [{}]}, {gear: [[evil]]}])
     assert.throws(() => G.restore({...ok, ...bad}), undefined, JSON.stringify(bad));
   assert.throws(() => G.restore(null)); assert.throws(() => G.restore({}));
   const odd = G.restore({...ok, pet: evil, heroes: [1], team: [0, 0, 5]});
   assert(odd.pet in G.PETS && odd.team.join() === '0' + ',-1'.repeat(9), 'bỏ người trùng, người chưa có');
 }
 // ---- chọn ván giữa hai máy ----
-assert(G.ahead(at({best: 5}), at({best: 4, lv: 99})) && !G.ahead(at({}), at({})));
+assert(G.ahead(at({best: 5}), at({best: 4, hlv: [99]})) && !G.ahead(at({}), at({})));
 assert(G.ahead(at({essence: 10}), at({best: 300})), 'vừa tái sinh vẫn là ván đi xa hơn');
 assert(G.ahead(at({era: 1}), at({essence: 999})), 'tự xóa thì ván cũ không sống lại');
 assert.strictEqual(G.rebirth(at({era: 2, best: 100})).era, 2);
@@ -164,12 +182,25 @@ assert.strictEqual(G.rebirth(at({era: 2, best: 100})).era, 2);
 }
 // sprites.js: đủ 24 nhân vật, mỗi người một hình khác nhau, màu hợp lệ, vung hết tay không bị cắt ở mép
 {
-  const {heroGrid, LOOKS, SW, SH} = new Function(require('fs').readFileSync(__dirname + '/sprites.js', 'utf8') + ';return {heroGrid, LOOKS, SW, SH}')();
+  const {heroGrid, petGrid, PW, PH, LOOKS, SW, SH} = new Function(require('fs').readFileSync(__dirname + '/sprites.js', 'utf8') + ';return {heroGrid, petGrid, PW, PH, LOOKS, SW, SH}')();
   assert.equal(LOOKS.length, 24);
+  for (const k in G.PETS) for (const bob of [0, 1]) assert(petGrid(k, bob).slice(0, PW * PH).every(col => col === null || /^#[0-9a-f]{6}$/.test(col)), 'thú ' + k);
+  assert.equal(new Set(Object.keys(G.PETS).map(k => petGrid(k).join())).size, 4);
   assert.equal(new Set(LOOKS.map((_, i) => heroGrid(i).join())).size, 24);
   for (let id = 0; id < 24; id++) for (const [bob, arm] of [[0, 0], [1, 1]]) heroGrid(id, bob, arm).slice(0, SW * SH).forEach((col, i) => {
     assert(col === null || /^#[0-9a-f]{6}$/.test(col), `nhân vật ${id}: màu ${col}`);
     assert(col === null || (i % SW > 0 && i % SW < SW - 1 && i >= SW), `nhân vật ${id} chạm mép khung`);
   });
+}
+// scenes.js: vùng nào cũng có cảnh, vẽ không lỗi, màu và tọa độ hợp lệ
+{
+  const fs = require('fs'), src = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
+  let n = 0;
+  const ctx = {set fillStyle(v) { assert(/^#[0-9a-f]{6}([0-9a-f]{2})?$|^rgba\([\d., -]+\)$/.test(v), 'màu cảnh: ' + v); }, globalAlpha: 1, beginPath() {}, arc() {}, fill() {}, drawImage() {},
+    fillRect(...a) { n++; assert(a.every(Number.isFinite), 'tọa độ cảnh'); }};
+  const {SCENES, drawScene, drawBits, lamp} = new Function('document', src('sprites.js') + src('scenes.js') + ';return {SCENES, drawScene, drawBits, lamp}')({createElement: () => ({getContext: () => ctx})});
+  assert.strictEqual(SCENES.length, G.ZONES.length, 'mỗi vùng một cảnh');
+  SCENES.forEach((_, z) => { n = 0; for (const t of [0, 7.3]) { drawScene(ctx, z, z, t); drawBits(ctx, z, t); } assert(n > 1000); });
+  lamp();
 }
 console.log('OK');

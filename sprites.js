@@ -40,11 +40,11 @@ const LOOKS = [
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 
-// Lưới màu của một nhân vật. bob: 0 hoặc 1 (nhịp thở). arm: 0..1 độ vung tay.
-function heroGrid(id, bob = 0, arm = 0) {
-  const g = Array(SW * SH).fill(null), L = LOOKS[id], race = id >> 2, tier = id & 3;
-  const put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < SW && y < SH) g[y * SW + x] = col; };
-  const area = test => { const s = new Set(); for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) if (test(x, y)) s.add(y * SW + x); return s; };
+// Bộ cọ vẽ lên lưới W x H ô. ell, seg, poly trả về tập ô; part() tô tập đó kèm viền và sáng tối.
+function brushes(W, H) {
+  const g = Array(W * H).fill(null);
+  const put = (x, y, col) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = col; };
+  const area = test => { const s = new Set(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (test(x, y)) s.add(y * W + x); return s; };
   const ell = (cx, cy, rx, ry) => area((x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1);
   const seg = (x0, y0, x1, y1, w) => area((x, y) => {
     const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)));
@@ -59,15 +59,22 @@ function heroGrid(id, bob = 0, arm = 0) {
   const join = (...s) => new Set(s.flatMap(a => [...a])), cut = (a, b) => new Set([...a].filter(i => !b.has(i)));
   const part = (s, col, flat = false) => {
     if (!s.size) return;
-    const xs = [...s].map(i => i % SW), ys = [...s].map(i => Math.floor(i / SW));
+    const xs = [...s].map(i => i % W), ys = [...s].map(i => Math.floor(i / W));
     const x0 = Math.min(...xs), w = Math.max(...xs) - x0 + 1, y0 = Math.min(...ys), h = Math.max(...ys) - y0 + 1;
     const ink = mix(col, '#140b20', 0.8), dark = mix(col, '#2b1850', 0.34), lite = mix(col, '#fff6d0', 0.4);
-    for (const i of s) for (const d of [1, -1, SW, -SW]) if (!s.has(i + d) && (d * d > 1 || Math.floor(i / SW) === Math.floor((i + d) / SW))) g[i + d] = ink;
+    for (const i of s) for (const d of [1, -1, W, -W]) if (!s.has(i + d) && (d * d > 1 || Math.floor(i / W) === Math.floor((i + d) / W))) g[i + d] = ink;
     for (const i of s) { // sáng từ trên bên phải, phía cột đèn và trăng
-      const u = (i % SW - x0 + 0.5) / w, v = (Math.floor(i / SW) - y0 + 0.5) / h, k = v * 0.75 + (1 - u) * 0.5;
+      const u = (i % W - x0 + 0.5) / w, v = (Math.floor(i / W) - y0 + 0.5) / h, k = v * 0.75 + (1 - u) * 0.5;
       g[i] = flat ? col : k > 0.86 ? dark : k < 0.34 ? lite : col;
     }
   };
+  return {g, put, area, ell, seg, poly, join, cut, part};
+}
+
+// Lưới màu của một nhân vật. bob: 0 hoặc 1 (nhịp thở). arm: 0..1 độ vung tay.
+function heroGrid(id, bob = 0, arm = 0) {
+  const L = LOOKS[id], race = id >> 2, tier = id & 3;
+  const {g, put, area, ell, seg, poly, join, cut, part} = brushes(SW, SH);
   const dwarf = race === 2, orc = race === 3, drake = race === 4, ghost = race === 5;
   const low = dwarf ? 5 : orc ? -1 : 0, wide = dwarf ? 3 : orc ? 3 : 0;
   const hy = 27 + low + bob, ty = 37 + low + bob, hip = 47 + (dwarf ? 2 : 0); // tâm đầu, vai, hông
@@ -208,7 +215,68 @@ const gridCanvas = (g, w, h) => {
   for (let i = 0; i < w * h; i++) if (g[i]) { x.fillStyle = g[i]; x.fillRect(i % w, Math.floor(i / w), 1, 1); }
   return k;
 };
-const heroFrames = {};
+// ---- thú cưng: lưới PW x PH, chân ở hàng 37, mặt quay sang phải
+const PW = 40, PH = 40;
+function petGrid(kind, bob = 0) {
+  const {g, put, area, ell, seg, poly, join, cut, part} = brushes(PW, PH), y = bob;
+  const dots = (col, ...p) => p.forEach(([a, b]) => put(a, b + y, col));
+  const eye = (x, h, col) => { // mắt 3 x 4 có đốm sáng
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) put(x + i, h + j + y, j === 3 ? mix(col, '#ffffff', 0.3) : i === 1 && j ? '#1d1226' : col);
+    put(x + 2, h + y, '#ffffff');
+  };
+  if (kind === 'cat') {
+    const fur = '#5a5088';
+    part(join(seg(9, 32, 4, 27, 4), seg(4, 27, 5, 19 - y, 3.4), seg(5, 19 - y, 9, 16 - y, 3)), fur);
+    part(ell(16, 30 + y * 0.5, 9.5, 7), fur);
+    for (const x of [10, 17, 23]) part(seg(x, 34, x + 1, 35.5, 4), x === 10 ? fur : '#d9d2f0');
+    part(join(poly([15, 14 + y], [15, 3 + y], [23, 9 + y]), poly([25, 9 + y], [33, 3 + y], [34, 15 + y])), fur);
+    dots('#f29bb0', [17, 8], [17, 9], [18, 9], [31, 8], [31, 9], [30, 9]);
+    part(ell(25, 17 + y, 10.5, 8.5), fur);
+    eye(21, 15, '#ffd84a'); eye(29, 15, '#ffd84a');
+    dots('#f29bb0', [26, 20], [27, 20]); dots('#2a2048', [24, 21], [25, 22], [26, 22], [27, 22], [28, 22], [29, 21]); dots('#d9d2f0', [14, 19], [13, 21], [36, 19], [37, 21]);
+    part(seg(18, 25.5 + y, 30, 25.5 + y, 2), '#d8453e'); part(ell(25, 27.5 + y, 1.8, 1.8), '#ffcf4a');
+  } else if (kind === 'turtle') {
+    const skin = '#a9cf6e', shell = '#4d9160';
+    part(poly([5, 31], [1, 35], [8, 34]), skin);
+    for (const x of [9, 22]) part(seg(x, 32, x, 35.5, 5), skin);
+    part(join(ell(31, 22 + y, 6.8, 6.4), seg(25, 30, 29, 25 + y, 6)), skin);
+    part(cut(ell(15.5, 29, 13, 15), area((a, b) => b > 30)), shell);
+    for (const [a, b] of [[10, 23], [18, 20], [23, 26], [14, 28]]) for (const i of ell(a, b, 2.8, 2.2)) g[i] = '#83c47c';
+    part(seg(3, 31, 28, 31, 3), '#d9b36a');
+    part(join(ell(8, 17, 3.4, 2.2), ell(12, 15, 3, 2)), '#93d15a'); // rêu
+    part(seg(18, 13, 18, 11, 2.4), '#f3ead2'); part(cut(ell(18, 10, 5, 4.4), area((a, b) => b > 10)), '#e0524a'); put(16, 8, '#ffffff'); put(19, 7, '#ffffff'); put(20, 9, '#ffffff');
+    eye(29, 19, '#3a5a2a'); eye(34, 19, '#3a5a2a');
+    dots('#4a6a30', [31, 25], [32, 26], [33, 26], [34, 25]); dots('#f2a07a', [28, 24], [36, 24]);
+  } else if (kind === 'rabbit') {
+    const fur = '#ece6f8';
+    part(ell(6, 30, 3.6, 3.4), '#ffffff');
+    part(ell(15, 30 + y * 0.5, 9.5, 7), fur);
+    for (const x of [10, 21]) part(seg(x, 35, x + 3, 35, 4), fur);
+    part(join(seg(19, 13 + y, 15, 5 + y * 2, 5)), fur); part(join(seg(26, 12 + y, 28, 4 + y * 2, 5)), fur);
+    for (const i of [...seg(19, 11 + y, 16, 6 + y * 2, 1.6), ...seg(26, 10 + y, 27.6, 6 + y * 2, 1.6)]) g[i] = '#f4a9c0';
+    part(ell(24, 19 + y, 9.5, 8), fur);
+    eye(20, 17, '#c0486a'); eye(28, 17, '#c0486a');
+    dots('#f08aa6', [25, 21], [26, 21]); dots('#8a6a90', [23, 22], [24, 23], [25, 23], [26, 23], [27, 23], [28, 22]); dots('#ffb8c8', [18, 22], [19, 22], [31, 22], [32, 22]);
+    part(cut(ell(24, 14 + y, 2.8, 2.8), ell(25.6, 13 + y, 2.4, 2.4)), '#ffd45a', true); // trăng trên trán
+    part(seg(16, 27 + y, 29, 27 + y, 3.4), '#4f78d8'); part(seg(17, 28 + y, 12, 33 + y, 3.4), '#4f78d8');
+  } else {
+    const fur = '#a8733f';
+    part(poly([9, 28], [3, 36], [13, 34]), '#7a4f2c');
+    part(join(ell(19, 23 + y, 12, 12.5), poly([8, 15 + y], [8, 4 + y], [18, 11 + y]), poly([21, 11 + y], [31, 4 + y], [30, 16 + y])), fur);
+    for (const i of ell(22, 29 + y, 7, 6)) g[i] = '#f0dcae';
+    dots('#c79a5c', [19, 27], [20, 28], [21, 27], [24, 27], [25, 28], [26, 27], [21, 31], [22, 32], [23, 31]);
+    part(ell(8.5, 26 + y, 3.8, 7.4), '#7a4f2c');
+    for (const x of [16, 25]) { part(ell(x + 0.5, 17 + y, 4.6, 4.6), '#fbeccb'); eye(x, 15, '#f2a52e'); }
+    part(poly([19.5, 19 + y], [23.5, 19 + y], [21.5, 24 + y]), '#ffb340');
+    for (const x of [17, 24]) part(seg(x, 36, x + 2, 36, 2), '#ffb340');
+    part(seg(29, 23 + y, 34, 23 + y, 2.4), '#7a4f2c'); // cánh xách đèn
+    part(seg(34, 25 + y, 34, 26 + y, 1.4), '#6b4d33'); part(ell(34, 30 + y, 3, 3.4), '#ffd479'); dots('#fff6d0', [33, 30], [34, 30], [34, 31], [33, 29]);
+  }
+  return g;
+}
+
+const heroFrames = {}, petFrames = {};
+const petSprite = (kind, bob = 0) => petFrames[kind + bob] ??= gridCanvas(petGrid(kind, bob), PW, PH);
 // 2 nhịp thở x 4 nấc vung tay, dựng khi cần.
 function heroSprite(id, bob = 0, arm = 0) {
   const a = Math.round(arm * 3);
