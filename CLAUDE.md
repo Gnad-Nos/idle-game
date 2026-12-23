@@ -32,8 +32,8 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 
 - Core báo sự kiện ra ngoài qua `emit(type, data)`; giao diện nhận ở `onEvent`.
 - Chỉ có một đường chạy thời gian: `tick` → `advance` → `step`. Lúc đang mở, tab ẩn và lúc vắng (tối đa 8 giờ) đều dùng chung, đừng viết công thức offline riêng.
-- Bản lưu nằm ở localStorage, khóa `cao-giu-den`, theo từng trình duyệt và từng địa chỉ; không đồng bộ giữa các máy. Đừng đổi khóa này.
-- Thêm trường mới vào `newGame()`; `load()` tự bù cho bản lưu cũ. Trường cần giữ qua tái sinh thì chép thêm trong `rebirth()`.
+- Bản lưu nằm ở localStorage, khóa `cao-giu-den`, theo từng trình duyệt và từng địa chỉ; không tự đồng bộ. Người chơi chuyển máy bằng mã ở nút "Bản lưu". Đừng đổi khóa này.
+- Thêm trường mới vào `newGame()`. Mọi bản lưu (tải lại trang hoặc nhập mã) đều đi qua `restore()`: số và bật/tắt được xử lý tự động, còn đối tượng hoặc chuỗi mới phải thêm kiểm tra ở đó, nếu không sẽ bị mất khi tải lại. Mã có thể do người lạ gửi, đừng ghép dữ liệu chưa kiểm tra vào HTML. Trường cần giữ qua tái sinh thì chép thêm trong `rebirth()`.
 - `render()` chạy 10 lần mỗi giây: cập nhật HTML qua `set()` để không vẽ lại thứ không đổi.
 
 ## Cân bằng
@@ -47,5 +47,4 @@ GitHub Pages phát từ nhánh `main`, thư mục gốc. Push lên `main` là tr
 
 ## Ý tưởng chưa làm
 
-- Xuất/nhập bản lưu để chuyển máy
 - Âm thanh

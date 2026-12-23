@@ -2,7 +2,7 @@
 const assert = require('assert');
 const html = require('fs').readFileSync(__dirname + '/index.html', 'utf8');
 const core = html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
-const G = new Function(core + 'return {newGame, advance, rebirth, essenceGain, buy, stats, rank, step, OFFLINE_CAP, PETS, PET_MAX};')();
+const G = new Function(core + 'return {newGame, advance, rebirth, essenceGain, buy, stats, rank, step, OFFLINE_CAP, PETS, PET_MAX, restore};')();
 
 let seed = 1;
 const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -38,4 +38,16 @@ const used = [], u = Object.assign(G.newGame(), {lv: 40, hp: 1});
 G.step(u, 0.1, rng, (t, d) => t === 'skill' && used.push(d));
 assert.deepStrictEqual(used, ['flare', 'warm', 'swarm'], 'đủ cấp thì tự tung chiêu');
 console.log('pet sau 8h:', JSON.stringify(a.pets));
+// bản lưu
+const wire = x => JSON.parse(JSON.stringify(x));
+const back = G.restore(wire(a));
+for (const f of ['lv', 'gold', 'stage', 'best', 'essence', 'autoRe', 'up', 'pets', 'pet', 'mark']) assert.deepStrictEqual(back[f], a[f], 'giữ ' + f);
+for (const f in a.gear) assert.strictEqual(back.gear[f]?.power, a.gear[f]?.power);
+const old = wire(G.newGame()); for (const f of ['pets', 'pet', 'pcd', 'sk', 'boost', 'since', 'mark', 'autoRe']) delete old[f];
+G.advance(G.restore(old), 60, rng); // bản lưu cũ vẫn chơi được
+const evil = '<img src=x onerror=alert(1)>';
+for (const bad of [null, {}, {v: 2}, {stage: evil}, {gold: null}, {lv: 0}, {up: {atk: evil}}, {pets: {cat: 99}},
+  {gear: {weapon: {rar: evil, power: 1}}}, {gear: {weapon: {rar: 1, power: evil}}}])
+  assert.throws(() => G.restore(bad && Object.keys(bad).length && !bad.v ? {...wire(a), ...bad} : bad), undefined, JSON.stringify(bad));
+assert(G.restore({...wire(a), pet: evil}).pet in G.PETS, 'pet lạ bị bỏ');
 console.log('OK');
