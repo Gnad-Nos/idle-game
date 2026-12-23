@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cáo Giữ Đèn</title>
+<style>
+:root{--bg:#0b0e20;--card:#161a38;--line:#2a3063;--soft:#9ea5da;--gold:#ffd479;--btn:#4953b8}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(1200px 600px at 50% -200px,#232a63,var(--bg)) fixed var(--bg);color:#edebfa;font:14px/1.45 system-ui,sans-serif;padding:12px;min-height:100vh}
+header,main{max-width:1040px;margin:0 auto 12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:600;font-variant-numeric:tabular-nums}
+.coin{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 2px #c99a3c;vertical-align:-1px}
+main{display:grid;gap:12px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+.left{display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+canvas{width:100%;display:block;border-radius:10px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.head{margin-bottom:8px;font-size:15px}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb45e,var(--gold))}
+#stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+#stats div{background:var(--bg);border-radius:10px;padding:6px 4px;text-align:center;font-variant-numeric:tabular-nums}
+#stats small{display:block;font-size:11px}
+[role=tablist]{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}
+[role=tab]{background:transparent;color:var(--soft);padding:6px 2px;min-width:0;font-size:12px;position:relative}
+[role=tab] span{display:block;font-size:18px}
+[role=tab][aria-selected=true]{background:var(--btn);color:#fff}
+[role=tab].dot::after{content:'';position:absolute;top:4px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff7b8a}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.ico{flex:none;width:40px;height:40px;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:20px}
+.grow{flex:1;min-width:0}
+.off{opacity:.5}
+button{background:var(--btn);color:#fff;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:600;cursor:pointer;min-width:100px}
+button:hover:enabled{filter:brightness(1.15)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ghost{background:transparent;border:1px solid #7a3a52;color:#ff9aaa;font-weight:400}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:8px 0;cursor:pointer;border-top:1px solid var(--line)}
+input[type=checkbox]{appearance:none;width:40px;height:22px;border-radius:999px;background:#3a3f68;position:relative;cursor:pointer;flex:none}
+input[type=checkbox]::before{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+input[type=checkbox]:checked{background:#3f9d6b}
+input[type=checkbox]:checked::before{left:21px}
+small{color:var(--soft)}
+#log{height:76px;overflow:hidden;font-size:13px;color:#c2c6ee}
+dialog{background:var(--card);color:inherit;border:1px solid var(--line);border-radius:16px;padding:22px;margin:auto;text-align:center;max-width:320px}
+dialog::backdrop{background:#000a}
+dialog p{margin:10px 0 16px}
+.r0{color:#cfd2e6}.r1{color:#7fe0a0}.r2{color:#6fb8ff}.r3{color:#d49bff}.r4{color:#ffc15e}
+@media(max-width:760px){
+  body{padding:8px}
+  main{grid-template-columns:minmax(0,1fr)}
+  .left{display:contents}
+  .scene{position:sticky;top:0;z-index:1;order:0;padding:8px}
+  .logcard{order:2}
+  .panel{order:1}
+  #stats{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏮 Cáo Giữ Đèn</h1>
+  <div class="chips"><span class="chip" id="lvchip"></span><span class="chip" id="gold"></span><span class="chip" id="ess" title="Tinh hoa"></span></div>
+</header>
+<main>
+<div class="left">
+  <section class="card scene">
+    <div class="row head"><b id="stage"></b><small id="mode"></small></div>
+    <canvas id="cv" width="560" height="300" aria-label="Cáo đang xua bóng đêm"></canvas>
+    <div class="bar" title="Kinh nghiệm"><i id="xp"></i></div>
+    <small id="lv"></small>
+    <div id="stats"></div>
+  </section>
+  <section class="card logcard"><div id="log" aria-live="polite"><div>Cáo thắp đèn lên đường. Bạn cứ để đó, cáo tự lo.</div></div></section>
+</div>
+<section class="card panel">
+  <div role="tablist" aria-label="Bảng điều khiển"><button role="tab" id="t-up" aria-controls="p-up" aria-selected="true" tabindex="0"><span aria-hidden="true">⚒️</span>Nâng cấp</button><button role="tab" id="t-gear" aria-controls="p-gear" aria-selected="false" tabindex="-1"><span aria-hidden="true">🎒</span>Trang bị</button><button role="tab" id="t-skill" aria-controls="p-skill" aria-selected="false" tabindex="-1"><span aria-hidden="true">✨</span>Kỹ năng</button><button role="tab" id="t-pet" aria-controls="p-pet" aria-selected="false" tabindex="-1"><span aria-hidden="true">🐾</span>Thú cưng</button><button role="tab" id="t-re" aria-controls="p-re" aria-selected="false" tabindex="-1"><span aria-hidden="true">🔥</span>Tái sinh</button></div>
+  <div role="tabpanel" id="p-up" aria-labelledby="t-up"><div id="ups"></div>
+    <label class="toggle">Tự nâng cấp <input type="checkbox" id="auto"></label>
+    <label class="toggle">Tự tiến ải <input type="checkbox" id="push"></label></div>
+  <div role="tabpanel" id="p-gear" aria-labelledby="t-gear" hidden><small>Rơi từ quái. Món mạnh hơn được mặc ngay, món yếu tự bán lấy vàng.</small><div id="gear"></div></div>
+  <div role="tabpanel" id="p-skill" aria-labelledby="t-skill" hidden><small>Mở theo cấp và tự tung chiêu.</small><div id="skills"></div></div>
+  <div role="tabpanel" id="p-pet" aria-labelledby="t-pet" hidden><small>Hạ trùm để gặp. Mọi thú đã có đều cộng chỉ số.</small><div id="pets"></div></div>
+  <div role="tabpanel" id="p-re" aria-labelledby="t-re" hidden><div id="re"></div>
+    <label class="toggle">Tự tái sinh khi kẹt 10 phút <input type="checkbox" id="autore"></label>
+    <div class="row" style="margin-top:8px"><button id="rebirth">Tái sinh</button><button id="wipe" class="ghost">Xóa tiến độ</button></div></div>
+</section>
+</main>
+<dialog id="away"><h2>🌙 Chào mừng trở lại</h2><p id="awaytext"></p><form method="dialog"><button>Đi tiếp</button></form></dialog>
+
+<script id="core">
+// Luật chơi thuần, không đụng DOM (test.js chạy riêng khối này).
+const STEP = 0.1, OFFLINE_CAP = 8 * 3600;
+const UPS = {
+  atk:  {name: 'Lửa đèn (công)',  base: 10, grow: 1.3},
+  hp:   {name: 'Áo ấm (máu)',     base: 10, grow: 1.3},
+  spd:  {name: 'Chân nhanh (tốc)', base: 40, grow: 1.22, max: 50},
+  crit: {name: 'Mắt tinh (chí mạng)', base: 30, grow: 1.2, max: 80},
+};
+const SLOTS = {weapon: 'Đèn', armor: 'Khăn', charm: 'Bùa'};
+const RARITY = ['Thường', 'Tốt', 'Hiếm', 'Sử thi', 'Huyền thoại'];
+const RMULT = [1, 1.3, 1.7, 2.3, 3.2];
+const SKILLS = {
+  flare: {name: 'Bùng đèn', lv: 5, cd: 8, text: r => `gây ${(3 + r * 0.5).toFixed(1)} lần công`},
+  warm:  {name: 'Sưởi ấm', lv: 15, cd: 20, text: r => `hồi ${25 + r * 2}% máu khi yếu`},
+  swarm: {name: 'Đàn đom đóm', lv: 30, cd: 30, text: r => `đánh nhanh x${(1.4 + r * 0.04).toFixed(2)} trong 8 giây`},
+};
+const PETS = {
+  cat:    {name: 'Mèo Mun', stat: 'atk', per: 0.05, label: 'công', col: '#8a83ad'},
+  turtle: {name: 'Rùa Rêu', stat: 'hp', per: 0.05, label: 'máu', col: '#5fae7a'},
+  rabbit: {name: 'Thỏ Trăng', stat: 'gold', per: 0.05, label: 'vàng', col: '#e9e4f5'},
+  owl:    {name: 'Cú Nhỏ', stat: 'crit', per: 0.005, label: 'chí mạng', col: '#a9794f'},
+};
+const PET_MAX = 20;
+const rank = (s, k) => s.lv < SKILLS[k].lv ? 0 : Math.min(10, 1 + Math.floor((s.lv - SKILLS[k].lv) / 40));
+const bonus = (s, stat) => Object.entries(PETS).reduce((t, [k, p]) => t + (p.stat === stat ? p.per * (s.pets[k] || 0) : 0), 0);
+
+function newGame(essence = 0, rebirths = 0) {
+  const s = {v: 1, lv: 1, xp: 0, gold: 0, stage: 1, best: 1, kills: 0,
+    up: {atk: 0, hp: 0, spd: 0, crit: 0}, gear: {weapon: null, armor: null, charm: null},
+    auto: true, push: true, pets: {}, pet: null, pcd: 0, sk: {flare: 0, warm: 0, swarm: 0}, boost: 0, essence, rebirths, hp: 0, cd: 0, ecd: 0, enemy: null};
+  s.hp = stats(s).hp;
+  return s;
+}
+function stats(s) {
+  const m = 1 + s.essence * 0.15, lv = 1 + 0.06 * (s.lv - 1);
+  const g = k => s.gear[k] ? s.gear[k].power : 0;
+  return {
+    atk: (6 + g('weapon')) * lv * 1.08 ** s.up.atk * m * (1 + bonus(s, 'atk')),
+    hp: (70 + g('armor') * 8) * lv * 1.08 ** s.up.hp * m * (1 + bonus(s, 'hp')),
+    speed: (1 + s.up.spd * 0.02) * (s.boost > 0 ? 1.4 + rank(s, 'swarm') * 0.04 : 1),
+    crit: 0.05 + s.up.crit * 0.005 + bonus(s, 'crit'),
+    gold: (1 + g('charm') / (g('charm') + 40)) * m * (1 + bonus(s, 'gold')), // bùa: tối đa x2 vàng
+  };
+}
+const isBoss = st => st % 10 === 0;
+const need = st => isBoss(st) ? 1 : 8;
+const xpNeed = lv => Math.floor(20 * 1.18 ** (lv - 1));
+const cost = (s, k) => Math.floor(UPS[k].base * UPS[k].grow ** s.up[k]);
+const maxed = (s, k) => s.up[k] >= (UPS[k].max ?? Infinity);
+function spawn(s) {
+  const b = isBoss(s.stage), n = s.stage - 1;
+  const hp = 22 * 1.17 ** n * (b ? 6 : 1);
+  s.enemy = {hp, max: hp, atk: 3 * 1.15 ** n * (b ? 1.8 : 1), boss: b};
+}
+function buy(s, k) {
+  const c = cost(s, k);
+  if (maxed(s, k) || s.gold < c) return false;
+  const full = stats(s).hp;
+  s.gold -= c; s.up[k]++;
+  s.hp += stats(s).hp - full;
+  return true;
+}
+function autoBuy(s) {
+  // mua món rẻ nhất trước, để bốn hướng tăng đều
+  for (let i = 0; i < 20; i++) {
+    const k = Object.keys(UPS).filter(k => !maxed(s, k)).sort((a, b) => cost(s, a) - cost(s, b))[0];
+    if (!k || !buy(s, k)) return;
+  }
+}
+function drop(s, rng, boss) {
+  if (!boss && rng() > 0.06) return null;
+  const r = rng();
+  let rar = r < 0.005 ? 4 : r < 0.04 ? 3 : r < 0.14 ? 2 : r < 0.4 ? 1 : 0;
+  if (boss) rar = Math.min(4, rar + 1);
+  const slot = Object.keys(SLOTS)[Math.floor(rng() * 3)];
+  const power = Math.ceil(3 * 1.1 ** (s.stage - 1) * RMULT[rar] * (0.85 + rng() * 0.3));
+  const item = {slot, rar, power};
+  if (!s.gear[slot] || power > s.gear[slot].power) { s.gear[slot] = item; item.equipped = true; }
+  else { item.sold = Math.ceil(2 * 1.14 ** (s.stage - 1) * RMULT[rar]); s.gold += item.sold; }
+  return item;
+}
+function findPet(s, rng) {
+  if (s.pet && rng() > 0.1) return null; // con đầu tiên chắc chắn gặp
+  const open = Object.keys(PETS).filter(k => (s.pets[k] || 0) < PET_MAX);
+  if (!open.length) return null;
+  const k = open[Math.floor(rng() * open.length)];
+  s.pets[k] = (s.pets[k] || 0) + 1; s.pet ??= k;
+  return k;
+}
+function useSkills(s, dt, emit) {
+  s.boost = Math.max(0, s.boost - dt);
+  for (const k in SKILLS) {
+    s.sk[k] = Math.max(0, s.sk[k] - dt);
+    const r = rank(s, k);
+    if (!r || s.sk[k] > 0) continue;
+    const st = stats(s);
+    if (k === 'warm' && s.hp > st.hp * 0.6) continue;
+    if (k === 'flare') s.enemy.hp -= st.atk * (3 + r * 0.5);
+    if (k === 'warm') s.hp = Math.min(st.hp, s.hp + st.hp * (0.25 + r * 0.02));
+    if (k === 'swarm') s.boost = 8;
+    s.sk[k] = SKILLS[k].cd; emit('skill', k);
+  }
+}
+function step(s, dt, rng = Math.random, emit = () => {}) {
+  if (!s.enemy) spawn(s);
+  s.since = (s.since || 0) + dt; // số giây kể từ lần cuối tiến thêm được 5 ải
+  if (s.autoRe && s.push && s.since > 600 && essenceGain(s) > s.essence * 0.2) {
+    Object.assign(s, rebirth(s)); emit('rebirth', s.essence); spawn(s);
+  }
+  const st = stats(s), e = s.enemy;
+  s.hp = Math.min(st.hp, s.hp + st.hp * 0.02 * dt);
+  s.cd -= dt; s.ecd -= dt;
+  useSkills(s, dt, emit);
+  if (s.pet && (s.pcd -= dt) <= 0) {
+    s.pcd = 2;
+    const dmg = st.atk * (0.3 + 0.03 * s.pets[s.pet]);
+    e.hp -= dmg; emit('pethit', {dmg});
+  }
+  if (s.cd <= 0) {
+    s.cd += 1 / st.speed;
+    const crit = rng() < st.crit, dmg = st.atk * (crit ? 2 : 1);
+    e.hp -= dmg; emit('hit', {dmg, crit});
+  }
+  if (e.hp <= 0) return win(s, rng, emit);
+  if (s.ecd <= 0) {
+    s.ecd += 1.2;
+    s.hp -= e.atk; emit('hurt', {dmg: e.atk});
+    if (s.hp <= 0) lose(s, emit);
+  }
+}
+function win(s, rng, emit) {
+  const n = s.stage - 1, b = s.enemy.boss;
+  s.gold += Math.ceil(4 * 1.16 ** n * (b ? 8 : 1) * stats(s).gold);
+  s.xp += Math.ceil(5 * 1.13 ** n * (b ? 5 : 1));
+  while (s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; s.hp = stats(s).hp; emit('level', s.lv); }
+  const item = drop(s, rng, b);
+  if (item) emit('drop', item);
+  emit('kill', {boss: b});
+  const pet = b && findPet(s, rng);
+  if (pet) emit('pet', pet);
+  s.kills++;
+  if (s.push && s.kills >= need(s.stage)) {
+    s.stage++; s.kills = 0; s.best = Math.max(s.best, s.stage); if (s.stage >= (s.mark || 0) + 5) { s.mark = s.stage; s.since = 0; } emit('stage', s.stage);
+  }
+  if (s.auto) autoBuy(s);
+  s.enemy = null; s.cd = Math.max(s.cd, 0.3); s.ecd = 0.9;
+}
+function lose(s, emit) {
+  // lùi một ải để cày rồi tự thử lại, không mất gì
+  s.stage = Math.max(1, s.stage - 1); s.kills = -16;
+  s.hp = stats(s).hp; s.enemy = null; s.ecd = 0.9; emit('lose', s.stage);
+}
+function advance(s, seconds, rng, emit) {
+  const n = Math.floor(Math.min(seconds, OFFLINE_CAP) / STEP);
+  for (let i = 0; i < n; i++) step(s, STEP, rng, emit);
+  return n * STEP;
+}
+const essenceGain = s => s.best < 30 ? 0 : Math.floor(((s.best - 20) / 5) ** 1.5);
+function rebirth(s) {
+  const g = essenceGain(s);
+  if (!g) return s;
+  const n = newGame(s.essence + g, s.rebirths + 1);
+  n.auto = s.auto; n.push = s.push; n.autoRe = s.autoRe; n.pets = s.pets; n.pet = s.pet; n.hp = stats(n).hp;
+  return n;
+}
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'cao-giu-den';
+const fmt = n => n < 1000 ? String(Math.floor(n)) :
+  new Intl.NumberFormat('en', {notation: n < 1e15 ? 'compact' : 'scientific', maximumFractionDigits: 1}).format(n);
+let S = newGame(), last = Date.now(), savedAt = 0, fx = [], swing = 0, flash = 0;
+
+function log(html) {
+  const p = document.createElement('div');
+  p.innerHTML = html; $('log').prepend(p);
+  while ($('log').children.length > 4) $('log').lastChild.remove();
+}
+const itemName = it => `<span class="r${it.rar}">${SLOTS[it.slot]} ${RARITY[it.rar]} ${it.slot === 'charm'
+  ? `+${Math.floor(100 * it.power / (it.power + 40))}% vàng`
+  : `+${fmt(it.slot === 'armor' ? it.power * 8 : it.power)} ${it.slot === 'armor' ? 'máu' : 'công'} gốc`}</span>`;
+function onEvent(type, d) {
+  if (type === 'hit') { swing = 1; fx.push({x: 390 + Math.random() * 40, y: 165, t: 1, s: fmt(d.dmg), c: d.crit ? '#ffc15e' : '#fff', big: d.crit}); }
+  if (type === 'hurt') { flash = 1; fx.push({x: 140, y: 170, t: 1, s: '-' + fmt(d.dmg), c: '#ff8a8a'}); }
+  if (type === 'rebirth') log(`🔥 Tái sinh! Tinh hoa: ${d}`);
+  if (type === 'skill') fx.push({x: d === 'flare' ? 410 : 150, y: d === 'warm' ? 105 : 130, t: 1, s: SKILLS[d].name + '!', c: '#ffd479', big: true});
+  if (type === 'pethit') fx.push({x: 360, y: 205, t: 1, s: fmt(d.dmg), c: '#9fe8ff'});
+  if (type === 'pet') log(`🐾 ${PETS[d].name} ${S.pets[d] > 1 ? `lên cấp ${S.pets[d]}` : 'đi theo cáo'}!`);
+  if (type === 'level') log(`✨ Lên cấp ${d}`);
+  if (type === 'drop' && d.equipped) log(`Mặc ${itemName(d)}`);
+  if (type === 'lose') log(`Cáo mệt, lùi về ải ${d} cày thêm.`);
+  if (type === 'stage' && isBoss(d)) log(`⚠️ Trùm xuất hiện ở ải ${d}`);
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({s: S, at: last})); savedAt = Date.now(); }
+  catch { $('mode').textContent = 'Trình duyệt chặn lưu game'; }
+}
+function load() {
+  const raw = localStorage.getItem(KEY);
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (d.s?.v !== 1 || !Number.isFinite(d.at)) throw 0;
+    S = {...newGame(), ...d.s}; last = d.at; // bản lưu cũ thiếu trường mới
+  } catch { localStorage.setItem(KEY + '-hong', raw); log('Bản lưu bị lỗi, đã cất riêng và bắt đầu mới.'); }
+}
+// Một đường duy nhất cho cả lúc đang mở, tab ẩn và lúc đóng máy: bù theo giờ thật.
+function tick() {
+  const now = Date.now(), gap = Math.max(0, (now - last) / 1000);
+  if (gap < STEP) return;
+  if (gap > 60) {
+    const before = {lv: S.lv, best: S.best};
+    const t = advance(S, gap);
+    const msg = `Vắng ${fmt(t / 60)} phút: +${S.lv - before.lv} cấp, +${S.best - before.best} ải.`;
+    log('🌙 ' + msg); $('awaytext').textContent = msg;
+    if (!$('away').open) $('away').showModal();
+    last = now; save();
+  } else last += advance(S, gap, Math.random, document.hidden ? undefined : onEvent) * 1000;
+  if (now - savedAt > 5000) save();
+  render();
+}
+
+const ICON = {atk: '🏮', hp: '🧥', spd: '👟', crit: '👁️', weapon: '🏮', armor: '🧣', charm: '🧿',
+  flare: '💥', warm: '❤️', swarm: '✨', cat: '🐈', turtle: '🐢', rabbit: '🐇', owl: '🦉'};
+const COIN = '<i class="coin" aria-label="vàng"></i>';
+const item = (k, body, side = '', off = false) =>
+  `<div class="item${off ? ' off' : ''}"><div class="ico" aria-hidden="true">${ICON[k]}</div><div class="grow">${body}</div>${side}</div>`;
+const EFFECT = {atk: '+8% công', hp: '+8% máu', spd: '+2% tốc đánh', crit: '+0.5% chí mạng'};
+for (const k in UPS) {
+  $('ups').insertAdjacentHTML('beforeend', item(k, `<b>${UPS[k].name}</b><br><small id="l-${k}"></small>`, `<button id="b-${k}"></button>`));
+  $('b-' + k).onclick = () => { buy(S, k); render(); };
+}
+const set = (id, html) => { if ($(id).innerHTML !== html) $(id).innerHTML = html; };
+function render() {
+  const st = stats(S), g = essenceGain(S);
+  set('stage', `Ải ${S.stage}${isBoss(S.stage) ? ' · TRÙM' : ` · ${Math.max(0, S.kills)}/${need(S.stage)}`} <small>(xa nhất ${S.best})</small>`);
+  set('gold', `${COIN} ${fmt(S.gold)}`);
+  set('ess', `🔥 ${fmt(S.essence)}`);
+  set('lvchip', `Cấp ${S.lv}`);
+  set('lv', `Kinh nghiệm ${fmt(S.xp)}/${fmt(xpNeed(S.lv))}`);
+  set('mode', !S.push ? 'Đang cày tại chỗ' : S.kills < 0 ? 'Đang cày lại sức' : 'Đang tiến lên');
+  $('xp').style.width = 100 * S.xp / xpNeed(S.lv) + '%';
+  set('stats', [['Công', fmt(st.atk)], ['Máu', fmt(st.hp)], ['Đòn/giây', st.speed.toFixed(2)],
+    ['Chí mạng', (st.crit * 100).toFixed(1) + '%'], ['Vàng', 'x' + (st.gold < 1000 ? st.gold.toFixed(2) : fmt(st.gold))]]
+    .map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join(''));
+  for (const k in UPS) {
+    set('l-' + k, `Bậc ${S.up[k]} · ${EFFECT[k]}`);
+    set('b-' + k, maxed(S, k) ? 'Tối đa' : `${COIN} ${fmt(cost(S, k))}`);
+    $('b-' + k).disabled = maxed(S, k) || S.gold < cost(S, k);
+  }
+  set('gear', Object.keys(SLOTS).map(k => item(k, S.gear[k] ? itemName(S.gear[k]) : `${SLOTS[k]}<br><small>chưa có</small>`, '', !S.gear[k])).join(''));
+  set('skills', Object.entries(SKILLS).map(([k, x]) => {
+    const n = rank(S, k);
+    return item(k, `<b>${x.name}</b> ${n ? `<small>bậc ${n}</small>` : ''}<br><small>${n ? x.text(n) : `mở ở cấp ${x.lv}`}</small>`,
+      `<small>${n ? (S.sk[k] > 0 ? Math.ceil(S.sk[k]) + 's' : 'sẵn sàng') : '🔒'}</small>`, !n);
+  }).join(''));
+  set('pets', Object.entries(PETS).map(([k, p]) => {
+    const n = S.pets[k] || 0;
+    return n ? item(k, `<b>${p.name}</b> <small>cấp ${n}</small><br><small>+${+(p.per * n * 100).toFixed(1)}% ${p.label}</small>`,
+      `<button data-pet="${k}" ${S.pet === k ? 'disabled' : ''}>${S.pet === k ? 'Đang theo' : 'Mang theo'}</button>`)
+      : item(k, '???<br><small>chưa gặp</small>', '', true);
+  }).join(''));
+  set('re', `<p>Tinh hoa: <b>${fmt(S.essence)}</b> <small>(+${fmt(S.essence * 15)}% công, máu, vàng)</small></p>
+    <p><small>${g ? `Làm lại từ ải 1 và nhận thêm <b>${fmt(g)}</b> tinh hoa. Thú cưng được giữ.` : 'Mở khi tới ải 30. Làm lại từ đầu để mạnh vĩnh viễn.'}</small></p>`);
+  $('rebirth').disabled = !g;
+  $('t-re').classList.toggle('dot', g > S.essence * 0.2);
+  $('auto').checked = S.auto; $('push').checked = S.push; $('autore').checked = !!S.autoRe;
+}
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function openTab(t) {
+  for (const x of tabs) {
+    x.setAttribute('aria-selected', x === t); x.tabIndex = x === t ? 0 : -1;
+    $(x.getAttribute('aria-controls')).hidden = x !== t;
+  }
+}
+tabs.forEach((t, i) => {
+  t.onclick = () => openTab(t);
+  t.onkeydown = e => {
+    const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; openTab(n); n.focus(); }
+  };
+});
+$('auto').onchange = e => { S.auto = e.target.checked; save(); };
+$('push').onchange = e => { S.push = e.target.checked; S.kills = 0; save(); };
+$('pets').onclick = e => { const k = e.target.dataset.pet; if (k) { S.pet = k; save(); render(); } };
+$('autore').onchange = e => { S.autoRe = e.target.checked; save(); };
+$('rebirth').onclick = () => {
+  if (confirm(`Tái sinh? Mất cấp, vàng, nâng cấp, trang bị. Nhận ${essenceGain(S)} tinh hoa.`)) { S = rebirth(S); save(); render(); }
+};
+$('wipe').onclick = () => {
+  if (confirm('Xóa toàn bộ tiến độ, kể cả tinh hoa? Không khôi phục được.')) { S = newGame(); save(); render(); }
+};
+
+// ---- vẽ ----
+const cv = $('cv'), c = cv.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const oval = (x, y, rx, ry, col, rot = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); };
+const tri = (col, ...p) => { c.fillStyle = col; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.fill(); };
+function draw(ms) {
+  const t = calm ? 0 : ms / 1000, zone = Math.floor((S.stage - 1) / 10);
+  const hue = (232 + zone * 47) % 360; // mỗi 10 ải đổi một vùng trời
+  const sky = c.createLinearGradient(0, 0, 0, 300);
+  sky.addColorStop(0, `hsl(${hue} 45% 12%)`); sky.addColorStop(1, `hsl(${hue + 30} 40% 30%)`);
+  c.fillStyle = sky; c.fillRect(0, 0, 560, 300);
+  oval(470, 55, 26, 26, '#fdf1c7');
+  for (let i = 0; i < 30; i++) oval((i * 97) % 560, (i * 41) % 130, 1.2, 1.2, `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t + i)})`);
+  for (const [speed, h, l, gap] of [[4, 120, 18, 60], [10, 90, 11, 85]]) {
+    const off = (t * speed) % gap;
+    for (let x = -off, i = 0; x < 600; x += gap, i++) tri(`hsl(${hue} 35% ${l}%)`, x - gap * 0.6, 245, x, 245 - h, x + gap * 0.6, 245);
+  }
+  c.fillStyle = `hsl(${hue} 30% 8%)`; c.fillRect(0, 235, 560, 65);
+
+  // cáo
+  const fx0 = 140 + swing * 14, y = 215 + Math.sin(t * 2.5) * 2;
+  const glow = c.createRadialGradient(fx0 + 48, y - 6, 4, fx0 + 48, y - 6, 90);
+  glow.addColorStop(0, 'rgba(255,200,100,.55)'); glow.addColorStop(1, 'rgba(255,200,100,0)');
+  c.fillStyle = glow; c.fillRect(fx0 - 45, y - 100, 190, 190);
+  const fur = flash > 0.6 ? '#ffb3a0' : '#e8813c';
+  oval(fx0 - 36, y - 2, 28, 12, fur, -0.5 + Math.sin(t * 2) * 0.12); oval(fx0 - 56, y - 14, 10, 8, '#fff3e0', -0.5);
+  oval(fx0 - 4, y + 4, 24, 18, fur); oval(fx0 + 14, y - 18, 17, 15, fur);
+  tri(fur, fx0 + 1, y - 27, fx0 + 4, y - 47, fx0 + 15, y - 31); tri(fur, fx0 + 17, y - 31, fx0 + 29, y - 46, fx0 + 30, y - 25);
+  oval(fx0 + 23, y - 13, 9, 7, '#fff3e0'); oval(fx0 + 19, y - 21, 2.2, 2.6, '#1b1020'); oval(fx0 + 31, y - 15, 2.5, 2.5, '#1b1020');
+  c.strokeStyle = '#7a5a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(fx0 + 8, y + 2); c.lineTo(fx0 + 48, y - 22); c.stroke();
+  oval(fx0 + 48, y - 10, 9, 11, '#ffd479');
+
+  // thú cưng đang theo
+  if (S.pet) {
+    const px = 38, py = 228 + Math.sin(t * 3 + 1) * 3, col = PETS[S.pet].col;
+    oval(px, py, 15, 12, col); oval(px + 8, py - 13, 10, 9, col);
+    if (S.pet === 'cat') { tri(col, px, py - 17, px + 2, py - 29, px + 9, py - 21); tri(col, px + 10, py - 21, px + 17, py - 28, px + 17, py - 15); }
+    if (S.pet === 'rabbit') { oval(px + 4, py - 26, 3, 11, col, -0.2); oval(px + 13, py - 26, 3, 11, col, 0.2); }
+    if (S.pet === 'turtle') oval(px - 3, py - 4, 15, 11, '#3d7a55');
+    if (S.pet === 'owl') { oval(px - 8, py, 6, 10, '#7d5636', 0.4); oval(px + 10, py - 11, 2, 3, '#ffb347'); }
+    oval(px + 6, py - 14, 2, 2, '#ffe9a0'); oval(px + 13, py - 14, 2, 2, '#ffe9a0');
+  }
+  if (S.boost > 0) for (let i = 0; i < 10; i++)
+    oval(fx0 + Math.cos(t * 4 + i) * 55, y - 10 + Math.sin(t * 5 + i * 2) * 30, 3, 3, '#ffe97a');
+
+  // bóng đêm
+  const e = S.enemy;
+  if (e) {
+    const r = e.boss ? 52 : 28, x = 410, ey = 230 - r + Math.sin(t * 3) * 5;
+    oval(x, ey, r, r, `hsl(${hue + 40} 40% ${e.boss ? 22 : 28}%)`);
+    for (let i = -2; i <= 2; i++) oval(x + i * r * 0.4, ey + r * 0.8 + Math.sin(t * 4 + i) * 3, r * 0.2, r * 0.3, `hsl(${hue + 40} 40% ${e.boss ? 22 : 28}%)`);
+    for (const d of [-1, 1]) oval(x + d * r * 0.35 - 5, ey - 4, r * 0.13, r * 0.17, e.boss ? '#ff6b6b' : '#fff6c9');
+    c.fillStyle = '#0008'; c.fillRect(x - 40, ey - r - 16, 80, 6);
+    c.fillStyle = '#ff7b8a'; c.fillRect(x - 40, ey - r - 16, 80 * Math.max(0, e.hp / e.max), 6);
+  }
+  c.fillStyle = '#0008'; c.fillRect(100, 140, 80, 6);
+  c.fillStyle = '#7fe0a0'; c.fillRect(100, 140, 80 * Math.max(0, S.hp / stats(S).hp), 6);
+
+  for (let i = 0; i < 14; i++)
+    oval((i * 131 + t * 9 * (1 + i % 3)) % 560, 160 + (i * 53) % 110 + Math.sin(t + i) * 10, 2, 2, `rgba(255,235,140,${0.4 + 0.4 * Math.sin(t * 2 + i)})`);
+  c.textAlign = 'center';
+  for (const f of fx) {
+    c.globalAlpha = Math.max(0, f.t); c.fillStyle = f.c; c.font = `bold ${f.big ? 22 : 15}px system-ui`;
+    c.fillText(f.s, f.x, f.y - (1 - f.t) * 40); f.t -= 0.025;
+  }
+  c.globalAlpha = 1;
+  fx = fx.filter(f => f.t > 0).slice(-20);
+  swing *= 0.85; flash *= 0.9;
+  requestAnimationFrame(draw);
+}
+
+load(); render(); tick();
+setInterval(tick, 100);
+addEventListener('pagehide', save);
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
