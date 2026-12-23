@@ -1,4 +1,4 @@
-# Cáo Giữ Đèn
+# Đội Giữ Đèn
 
 Game treo máy (idle) chạy trên trình duyệt, giao diện tiếng Việt. Trả lời người dùng bằng tiếng Việt.
 
@@ -21,6 +21,14 @@ claude plugin marketplace add gamedev-skills/awesome-gamedev-agent-skills
 claude plugin install gamedev@awesome-gamedev-agent-skills
 ```
 
+## Trong game có gì
+
+- **Đội hình** tối đa 10 ô: mở sẵn 5, còn lại mở theo cấp cao nhất từng đạt (`SLOT_LV`). Tự đánh, tự tung kỹ năng.
+- **6 chủng tộc** (`RACES`): chỉ số gốc và một kỹ năng riêng (`cast()`). Mỗi chủng tộc có 4 nhân vật theo 4 phẩm, tên ở `NAMES`, hình vẽ bằng code trong `drawHero()`.
+- **Quay thưởng** (`pull()`) bằng ngọc kiếm trong game, không có tiền thật. Tỉ lệ `TRATE` hiện công khai; chắc chắn Sử thi sau 10 lượt, Huyền thoại sau 60. Trùng thì lên sao.
+- **Trang bị** 6 vị trí (`SLOTS`), 6 phẩm màu (`RARITY`), dòng phụ ngẫu nhiên (`AFFIX`). Gắn với **ô đội hình**, không gắn với nhân vật. Túi 40 món, đầy thì tự bán món rẻ nhất.
+- Nâng cấp bằng vàng, thú cưng rơi từ trùm, tái sinh. Tái sinh chỉ đưa cấp, ải, vàng, nâng cấp về đầu.
+
 ## Cấu trúc
 
 - `index.html`: luật chơi và giao diện, không build.
@@ -36,7 +44,11 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 - Core báo sự kiện ra ngoài qua `emit(type, data)`; giao diện nhận ở `onEvent`.
 - Chỉ có một đường chạy thời gian: `tick` → `advance` → `step`. Lúc đang mở, tab ẩn và lúc vắng (tối đa 8 giờ) đều dùng chung, đừng viết công thức offline riêng.
 - Bản lưu nằm ở localStorage, khóa `cao-giu-den`, theo từng trình duyệt. Đăng nhập thì ván lưu thêm trên tài khoản; không đăng nhập thì chuyển máy bằng mã ở nút "Bản lưu". Đừng đổi khóa này.
-- Thêm trường mới vào `newGame()`. Mọi bản lưu (tải lại trang hoặc nhập mã) đều đi qua `restore()`: số và bật/tắt được xử lý tự động, còn đối tượng hoặc chuỗi mới phải thêm kiểm tra ở đó, nếu không sẽ bị mất khi tải lại. Mã có thể do người lạ gửi, đừng ghép dữ liệu chưa kiểm tra vào HTML. Trường cần giữ qua tái sinh thì chép thêm trong `rebirth()`.
+- `s.b` là trận đang đánh dở, không lưu. Đổi gì ảnh hưởng chỉ số thì gọi `changed(s)`, vì `teamStats()` nhớ kết quả.
+- Mã nhân vật là `chủng tộc * 4 + phẩm`, bản lưu dùng số thứ tự của `SLOTS`, `RARITY`, `AFFIX`, `RACES`: **chỉ thêm vào cuối, không đổi thứ tự**.
+- Ghi bản lưu qua `pack()` (món đồ thành mảng số): Supabase giới hạn 8000 ký tự mỗi ván, `test.js` kiểm tra trường hợp lớn nhất.
+- Bản lưu `v: 1` là thời nhân vật còn là con cáo; `restore()` tự chuyển sang `v: 2`, bản gốc cất ở khóa `cao-giu-den-v1`. Khóa giữ tên cũ để không mất ván của người chơi.
+- Thêm trường mới vào `newGame()`. Mọi bản lưu (tải lại trang hoặc nhập mã) đều đi qua `restore()`: số và bật/tắt được xử lý tự động, còn đối tượng hoặc chuỗi mới phải thêm kiểm tra ở đó, nếu không sẽ bị mất khi tải lại. Mã có thể do người lạ gửi, đừng ghép dữ liệu chưa kiểm tra vào HTML. Tái sinh giữ mọi trường, trừ những trường liệt kê trong `rebirth()`.
 - `render()` chạy 10 lần mỗi giây: cập nhật HTML qua `set()` để không vẽ lại thứ không đổi.
 
 ## Tài khoản
@@ -52,8 +64,8 @@ claude plugin install gamedev@awesome-gamedev-agent-skills
 
 ## Cân bằng
 
-Sức cáo mỗi ải phải tăng chậm hơn máu quái (1.17 mỗi ải), nếu không game sẽ lạm phát tới tràn số. Các số liên quan: `grow` của nâng cấp (1.3), sức trang bị (1.1 mỗi ải), vàng (1.16 mỗi ải). Đổi số nào cũng chạy `node test.js` và xem bảng tiến độ in ra.
-Nhịp hiện tại: mở tái sinh (ải 30) trong khoảng 15 phút đầu, 8 giờ không tái sinh tới khoảng ải 350.
+Sức đội mỗi ải phải tăng chậm hơn máu quái (1.17 mỗi ải), nếu không game sẽ lạm phát tới tràn số. Các số liên quan: `grow` của nâng cấp (1.3), `GEAR_GROW` của trang bị (1.07 mỗi ải), vàng (1.16 mỗi ải). Trang bị tăng càng nhanh thì phẩm màu càng mất ý nghĩa. Đổi số nào cũng chạy `node test.js` và xem bảng tiến độ in ra.
+Nhịp hiện tại: ô thứ 6 mở trong 5 phút đầu, tái sinh mở (ải 30) khoảng 5 phút, 8 giờ không tái sinh tới khoảng ải 170 với 25 lượt quay.
 
 ## Đưa lên mạng
 
@@ -62,3 +74,4 @@ GitHub Pages phát từ nhánh `main`, thư mục gốc. Push lên `main` là tr
 ## Ý tưởng chưa làm
 
 - Âm thanh
+- Thưởng khi đội có nhiều người cùng chủng tộc

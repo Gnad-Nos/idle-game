@@ -45,14 +45,14 @@ async function doSync() {
   if (user?.id !== who) return false;
   let remote = null;
   if (data) {
-    try { remote = {s: restore(data.save.s), at: data.save.at}; if (!Number.isFinite(remote.at)) throw 0; }
+    try { remote = restore(data.save.s); if (!Number.isFinite(data.save.at)) throw 0; }
     catch { paint('Không đọc được ván trên tài khoản nên game không ghi đè. Hãy tải lại trang.'); return false; }
   }
   const foreign = owner && owner !== who; // ván trên máy là của tài khoản khác: không trộn vào
-  if (remote && (foreign || ahead(remote.s, S))) apply(remote);
+  if (remote && (foreign || ahead(remote, S))) apply(data.save);
   else if (foreign) { S = newGame(); last = Date.now(); }
   owner = who; save(); render();
-  const up = await sb.from('game_saves').upsert({user_id: who, save: {s: S, at: last}});
+  const up = await sb.from('game_saves').upsert({user_id: who, save: saveData()});
   if (up.error) throw up.error;
   if (user?.id === who) paint('Đã lưu lên tài khoản lúc ' + new Date().toLocaleTimeString('vi', {hour: '2-digit', minute: '2-digit'}) + '.');
   return true;
